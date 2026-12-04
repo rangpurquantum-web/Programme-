@@ -1,65 +1,131 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 
-type Pre = { name: string; sub: string };
+type Cfg = {
+  name: string; sub: string; details: string; showDetails: boolean;
+  size: string; pos: string; side: string; theme: string;
+  style: string; anim: string; blur: number; glow: boolean;
+};
+
+const DEF: Cfg = {
+  name: '', sub: '', details: '', showDetails: true,
+  size: 'l', pos: 'bottom', side: 'left', theme: 'gold',
+  style: 'glass', anim: 'slide', blur: 22, glow: true,
+};
 
 export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch: any) => any }) {
-  const [name, setName] = useState('');
-  const [sub, setSub] = useState('');
+  const l = ui?.lower;
+  const list: Cfg[] = ui?.lowerList || [];
+
+  const [f, setF] = useState<Cfg>(() => {
+    const o: any = { ...DEF };
+    if (l) (Object.keys(DEF) as (keyof Cfg)[]).forEach((k) => { if (l[k] !== undefined) o[k] = l[k]; });
+    return o;
+  });
   const [secs, setSecs] = useState(8);
   const timer = useRef<any>(null);
-  const l = ui?.lower;
-  const list: Pre[] = ui?.lowerList || [];
 
+  const set = (k: keyof Cfg, v: any) => setF((o) => ({ ...o, [k]: v }));
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  function hide(n?: string, s?: string) {
+  const clean = (c: Cfg): Cfg => ({ ...c, name: c.name.trim(), sub: c.sub.trim(), details: c.details.trim() });
+  const push = (c: Cfg, on: boolean, n: number) => save({ ui: { lower: { ...clean(c), on, n } } });
+
+  function show(c: Cfg) {
+    if (!c.name.trim()) return;
     clearTimeout(timer.current);
-    save({ ui: { lower: { name: n ?? l?.name ?? '', sub: s ?? l?.sub ?? '', on: false, n: l?.n ?? 0 } } });
+    const n = Date.now();
+    push(c, true, n);
+    if (secs > 0) timer.current = setTimeout(() => push(c, false, n), secs * 1000);
   }
 
-  function show(n: string, s: string) {
-    const a = n.trim();
-    const b = s.trim();
-    if (!a) return;
+  function hide() {
     clearTimeout(timer.current);
-    save({ ui: { lower: { name: a, sub: b, on: true, n: Date.now() } } });
-    if (secs > 0) timer.current = setTimeout(() => hide(a, b), secs * 1000);
+    if (l) save({ ui: { lower: { ...l, on: false } } });
+  }
+
+  function update() {
+    if (l && l.on) push(f, true, l.n);
   }
 
   function addPre() {
-    if (!name.trim()) return;
-    save({ ui: { lowerList: [...list, { name: name.trim(), sub: sub.trim() }] } });
+    if (!f.name.trim()) return;
+    save({ ui: { lowerList: [...list, clean(f)] } });
   }
 
   function delPre(i: number) {
     save({ ui: { lowerList: list.filter((_, k) => k !== i) } });
   }
 
+  const sel = (k: keyof Cfg, label: string, opts: [string, string][]) => (
+    <div className="row">
+      <span className="sub">{label}</span>
+      <select value={String(f[k])} onChange={(e) => set(k, e.target.value)}>
+        {opts.map(([v, t]) => (
+          <option key={v} value={v}>{t}</option>
+        ))}
+      </select>
+    </div>
+  );
+
   return (
     <>
       <h2>Name tag</h2>
-      <p className="sub">Slides in over the live screen, then slides out.</p>
-      <div className="row"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name or program" /></div>
-      <div className="row"><input value={sub} onChange={(e) => setSub(e.target.value)} placeholder="Title, date or topic" /></div>
+      <p className="sub">Name, title and details appear over the live screen.</p>
+
+      <div className="row"><input value={f.name} onChange={(e) => set('name', e.target.value)} placeholder="Name or program" /></div>
+      <div className="row"><input value={f.sub} onChange={(e) => set('sub', e.target.value)} placeholder="Title or date" /></div>
       <div className="row">
-        <button onClick={() => show(name, sub)}>Show</button>
-        <button className="ghost" onClick={() => hide()}>Hide</button>
-        <button className="ghost" onClick={addPre}>Save to list</button>
+        <textarea
+          rows={3}
+          value={f.details}
+          onChange={(e) => set('details', e.target.value)}
+          placeholder="Details (each line separate)"
+          style={{ width: '100%', padding: 8, font: 'inherit', boxSizing: 'border-box' }}
+        />
       </div>
+
       <div className="row">
-        <span className="sub">Auto hide:</span>
+        <label className="sub"><input type="checkbox" checked={f.showDetails} onChange={(e) => set('showDetails', e.target.checked)} /> Show details</label>
+        <label className="sub"><input type="checkbox" checked={f.glow} onChange={(e) => set('glow', e.target.checked)} /> Glow shape</label>
+      </div>
+
+      {sel('size', 'Size', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large'], ['xl', 'Extra large']])}
+      {sel('pos', 'Position', [['bottom', 'Bottom'], ['middle', 'Middle'], ['top', 'Top']])}
+      {sel('side', 'Side', [['left', 'Left'], ['right', 'Right']])}
+      {sel('theme', 'Color', [['gold', 'Gold'], ['green', 'Green'], ['blue', 'Blue'], ['red', 'Red'], ['white', 'White']])}
+      {sel('style', 'Style', [['glass', 'Blur glass'], ['solid', 'Solid color']])}
+      {sel('anim', 'Animation', [['slide', 'Slide'], ['fade', 'Fade'], ['zoom', 'Zoom']])}
+
+      <div className="row">
+        <span className="sub">Blur {f.blur}</span>
+        <input type="range" min={0} max={40} value={f.blur} onChange={(e) => set('blur', Number(e.target.value))} />
+      </div>
+
+      <div className="row">
+        <span className="sub">Auto hide</span>
         <select value={secs} onChange={(e) => setSecs(Number(e.target.value))}>
           <option value={0}>Manual</option>
           <option value={5}>5 sec</option>
           <option value={8}>8 sec</option>
           <option value={12}>12 sec</option>
+          <option value={20}>20 sec</option>
         </select>
       </div>
-      {l?.on && <p className="sub">Showing: {l.name}</p>}
+
+      <div className="row">
+        <button onClick={() => show(f)}>Show</button>
+        <button className="ghost" onClick={update}>Update live</button>
+        <button className="ghost" onClick={hide}>Hide</button>
+        <button className="ghost" onClick={addPre}>Save to list</button>
+      </div>
+
+      {l && l.on && <p className="sub">Showing: {l.name}</p>}
+
       {list.map((p, i) => (
         <div className="row" key={i}>
-          <button onClick={() => show(p.name, p.sub)}>{p.name}</button>
+          <button onClick={() => show({ ...DEF, ...p })}>{p.name}</button>
+          <button className="ghost" onClick={() => setF({ ...DEF, ...p })}>Edit</button>
           <button className="ghost" onClick={() => delPre(i)}>✕</button>
         </div>
       ))}
