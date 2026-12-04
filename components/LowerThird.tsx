@@ -36,6 +36,12 @@ const CSS = `
 .lt3 .solid .bar{background:rgba(255,255,255,.85)}
 .lt3 .txt{padding:calc(clamp(16px,2.4vw,34px)*var(--k)) calc(clamp(28px,4vw,64px)*var(--k)) calc(clamp(16px,2.4vw,34px)*var(--k)) calc(clamp(20px,3vw,44px)*var(--k))}
 .lt3.r .txt{text-align:right}
+.lt3.c{text-align:center}
+.lt3.c .glass{flex-direction:column;border-radius:30px}
+.lt3.c .bar{width:100%;height:calc(10px*var(--k));min-height:5px}
+.lt3.c .txt{padding:calc(clamp(18px,3vw,44px)*var(--k)) calc(clamp(30px,5vw,80px)*var(--k))}
+.lt3.c.a-slide{animation-name:lt3enRise}
+.lt3.c.out.a-slide{animation-name:lt3exRise}
 .lt3 .nm{font-size:calc(clamp(26px,5vw,72px)*var(--k));font-weight:700;color:#fff;line-height:1.15;animation:lt3up .6s ease-out .35s both}
 .lt3 .sb{font-size:calc(clamp(16px,2.6vw,38px)*var(--k));color:var(--a);margin-top:6px;animation:lt3up .6s ease-out .5s both}
 .lt3 .det{font-size:calc(clamp(14px,2.1vw,30px)*var(--k));color:rgba(255,255,255,.92);white-space:pre-line;line-height:1.35;max-height:0;opacity:0;overflow:hidden;transition:max-height .7s ease,opacity .6s ease,margin .5s ease}
@@ -46,6 +52,8 @@ const CSS = `
 @keyframes lt3up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes lt3enSlide{from{transform:translateX(calc(var(--d)*105%));opacity:0}to{transform:none;opacity:1}}
 @keyframes lt3exSlide{to{transform:translateX(calc(var(--d)*105%));opacity:0}}
+@keyframes lt3enRise{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes lt3exRise{to{transform:translateY(40px);opacity:0}}
 @keyframes lt3enFade{from{opacity:0}to{opacity:1}}
 @keyframes lt3exFade{to{opacity:0}}
 @keyframes lt3enZoom{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
@@ -74,6 +82,7 @@ export default function LowerThird({ l }: { l?: L }) {
   const size = c.size && K[c.size] ? c.size : 'l';
   const [a, b] = T[c.theme || ''] || T.gold;
   const right = c.side === 'right';
+  const center = c.side === 'center';
   const pos = c.pos === 'top' || c.pos === 'middle' ? c.pos : 'bottom';
   const anim = c.anim === 'fade' || c.anim === 'zoom' ? c.anim : 'slide';
   const solid = c.style === 'solid';
@@ -87,7 +96,7 @@ export default function LowerThird({ l }: { l?: L }) {
     '--b': b,
     '--d': right ? 1 : -1,
     '--bl': `${blur}px`,
-    [right ? 'right' : 'left']: 0,
+    [right ? 'right' : 'left']: center ? '50%' : 0,
   };
   if (pos === 'bottom') w.bottom = '9%';
   if (pos === 'top') w.top = '9%';
@@ -95,11 +104,15 @@ export default function LowerThird({ l }: { l?: L }) {
     w.top = '50%';
     w.transform = 'translateY(-50%)';
   }
+  if (center) {
+    w.width = 'max-content';
+    w.transform = pos === 'middle' ? 'translate(-50%,-50%)' : 'translateX(-50%)';
+  }
 
   return (
     <div className="lt3w" style={w}>
       <style>{CSS}</style>
-      <div key={c.n} className={`lt3 a-${anim}${leaving ? ' out' : ''}${right ? ' r' : ''}`}>
+      <div key={c.n} className={`lt3 a-${anim}${leaving ? ' out' : ''}${right ? ' r' : ''}${center ? ' c' : ''}`}>
         {c.glow !== false && <div className="glow" />}
         <div className={`glass${solid ? ' solid' : ''}`}>
           <div className="bar" />

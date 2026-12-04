@@ -92,7 +92,7 @@ export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch:
 
       {sel('size', 'Size', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large'], ['xl', 'Extra large']])}
       {sel('pos', 'Position', [['bottom', 'Bottom'], ['middle', 'Middle'], ['top', 'Top']])}
-      {sel('side', 'Side', [['left', 'Left'], ['right', 'Right']])}
+      {sel('side', 'Side', [['left', 'Left'], ['right', 'Right'], ['center', 'Center']])}
       {sel('theme', 'Color', [['gold', 'Gold'], ['green', 'Green'], ['blue', 'Blue'], ['red', 'Red'], ['white', 'White']])}
       {sel('style', 'Style', [['glass', 'Blur glass'], ['solid', 'Solid color']])}
       {sel('anim', 'Animation', [['slide', 'Slide'], ['fade', 'Fade'], ['zoom', 'Zoom']])}
