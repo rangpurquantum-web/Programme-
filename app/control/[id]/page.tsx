@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 
 type P = {
   title: string;
@@ -17,36 +18,54 @@ type P = {
   };
 };
 
+type Tab = 'main' | 'tags' | 'slides' | 'over';
+
 const CSS = `
-.ctl{min-height:100vh;background:#0b1020;color:#fff;padding:14px 14px 48px;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}
-.ctl h1{font-size:18px;margin:0 0 4px}
-.ctl h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8b95b8;margin:22px 0 8px}
-.ctl .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ctl .g3{grid-template-columns:1fr 1fr 1fr}
-.ctl .b{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:64px;padding:10px 12px;border-radius:14px;background:#1b2340;color:#fff;font-size:17px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;word-break:break-word}
+.ctl{min-height:100vh;background:#0b1020;color:#fff;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;padding-bottom:96px}
+.ctl .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(11,16,32,.96);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid #1d2748}
+.ctl .top .t{flex:1;min-width:0}
+.ctl .top .t b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctl .top .t span{font-size:12px;font-weight:700;color:#8b95b8}
+.ctl .top .t span.live{color:#ff5a5a}
+.ctl .body{padding:14px}
+.ctl .sec{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8b95b8;margin:20px 0 8px}
+.ctl .sec:first-child{margin-top:2px}
+.ctl .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ctl .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ctl .g1{display:grid;grid-template-columns:1fr;gap:8px}
+.ctl .b{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:72px;padding:10px 12px;border-radius:14px;background:#1b2340;color:#fff;font-size:17px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;min-width:0}
 .ctl .b:active{transform:scale(.97)}
 .ctl .b.on{background:linear-gradient(135deg,#f5c04a,#e8913a);color:#111}
 .ctl .b.d{background:#3a1620;color:#ff9aa8}
-.ctl .b.w{grid-column:1/-1}
+.ctl .b.d.on{background:#d22;color:#fff}
 .ctl .b.s{min-height:52px;font-size:15px}
+.ctl .b.sq{min-height:60px;font-size:16px}
+.ctl .b.go{min-height:44px;padding:6px 16px;font-size:15px;border-radius:99px;background:#1b2340}
+.ctl .b.go.on{background:#d22;color:#fff}
 .ctl .b[disabled]{opacity:.35;pointer-events:none}
-.ctl .sm{font-size:13px;font-weight:400;opacity:.8;margin-top:2px}
-.ctl .pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;background:#333;margin-left:8px;vertical-align:middle}
-.ctl .pill.live{background:#d22}
-.ctl .note{color:#8b95b8;font-size:14px;margin:6px 0}
-.ctl .err{color:#ff9aa8;font-size:14px}
+.ctl .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctl .sm{max-width:100%;font-size:13px;font-weight:400;opacity:.8;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctl .b.row{flex-direction:row;justify-content:flex-start;text-align:left;gap:12px;min-height:56px;font-size:16px}
+.ctl .b.row .n{flex:none;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:14px}
+.ctl .b.row.on .n{background:rgba(0,0,0,.2)}
+.ctl .b.row .tx{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctl .note{color:#8b95b8;font-size:14px;line-height:1.5;margin:6px 0}
+.ctl .err{color:#ff9aa8;font-size:14px;margin:8px 0 0}
+.ctl .nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:#10172e;border-top:1px solid #1d2748;padding-bottom:env(safe-area-inset-bottom,0px)}
+.ctl .nav button{all:unset;box-sizing:border-box;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;font-size:12px;color:#8b95b8;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ctl .nav button.on{color:#f5c04a;font-weight:700}
+.ctl .nav .ic{font-size:20px;line-height:1}
 `;
 
 function B(props: {
   on?: boolean;
   danger?: boolean;
-  wide?: boolean;
-  small?: boolean;
+  size?: string;
   disabled?: boolean;
   onClick: () => void;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
-  const cls = ['b', props.on ? 'on' : '', props.danger ? 'd' : '', props.wide ? 'w' : '', props.small ? 's' : '']
+  const cls = ['b', props.on ? 'on' : '', props.danger ? 'd' : '', props.size || '']
     .filter(Boolean)
     .join(' ');
   return (
@@ -60,6 +79,7 @@ export default function Control({ params }: { params: { id: string } }) {
   const [p, setP] = useState<P | null>(null);
   const [err, setErr] = useState('');
   const [auto, setAuto] = useState(8);
+  const [tab, setTab] = useState<Tab>('main');
   const timer = useRef<any>(null);
 
   const load = useCallback(async () => {
@@ -100,7 +120,7 @@ export default function Control({ params }: { params: { id: string } }) {
     return (
       <main className="ctl">
         <style>{CSS}</style>
-        <p className="note">Loading…</p>
+        <div className="body"><p className="note">Loading…</p></div>
       </main>
     );
   }
@@ -151,88 +171,139 @@ export default function Control({ params }: { params: { id: string } }) {
 
   const cycleAuto = () => setAuto((a) => (a === 0 ? 8 : a === 8 ? 15 : 0));
 
+  const tabs: [Tab, string, string][] = [
+    ['main', '🎛', 'Main'],
+    ['tags', '🏷', 'Tags'],
+    ['slides', '🖼', 'Slides'],
+    ['over', '📢', 'Overlays'],
+  ];
+
   return (
     <main className="ctl">
       <style>{CSS}</style>
 
-      <h1>
-        {p.title}
-        <span className={`pill${p.isLive ? ' live' : ''}`}>{p.isLive ? 'LIVE' : 'OFFLINE'}</span>
-      </h1>
-      {err && <p className="err">{err}</p>}
-
-      <h2>Broadcast</h2>
-      <div className="grid">
-        <B wide on={p.isLive} onClick={() => patch({ isLive: !p.isLive })}>
+      <div className="top">
+        <div className="t">
+          <b>{p.title}</b>
+          <span className={p.isLive ? 'live' : ''}>{p.isLive ? '● LIVE' : 'OFFLINE'}</span>
+        </div>
+        <button className={`b go${p.isLive ? ' on' : ''}`} onClick={() => patch({ isLive: !p.isLive })}>
           {p.isLive ? 'Stop live' : 'Go live'}
-        </B>
+        </button>
       </div>
 
-      <h2>Name tags</h2>
-      {list.length === 0 && (
-        <p className="note">No saved names yet. In the operator page, open the Live tab, fill the Name tag box and tap Save to list.</p>
-      )}
-      <div className="grid">
-        {list.map((x: any, i: number) => (
-          <B key={i} on={activeTag === i} onClick={() => tapTag(i)}>
-            {x.name}
-            {x.sub ? <span className="sm">{x.sub}</span> : null}
-          </B>
+      <div className="body">
+        {err && <p className="err">{err}</p>}
+
+        {tab === 'main' && (
+          <>
+            <div className="sec">Camera</div>
+            <div className="g4">
+              <B size="sq" disabled={!ui.cam} onClick={() => patch({ ui: { cam: 0 } })}>Off</B>
+              {[1, 2, 3].map((n) => (
+                <B key={n} size="sq" on={ui.cam === n} onClick={() => patch({ ui: { cam: n } })}>Cam {n}</B>
+              ))}
+            </div>
+
+            <div className="sec">Slides</div>
+            <div className="g2">
+              <B disabled={idx <= 0} onClick={() => patch({ currentIndex: idx - 1, ui: { cam: 0 } })}>◂ Previous</B>
+              <B disabled={idx >= last} onClick={() => patch({ currentIndex: idx + 1, ui: { cam: 0 } })}>Next ▸</B>
+            </div>
+            <p className="note">Now showing: {idx + 1}. {items[idx]?.title || '-'}</p>
+
+            <div className="sec">Screen</div>
+            <div className="g1">
+              <B danger on={!!ui.blackout} onClick={() => patch({ ui: { blackout: !ui.blackout } })}>
+                {ui.blackout ? 'Blackout is ON, tap to show' : 'Blackout'}
+              </B>
+            </div>
+          </>
+        )}
+
+        {tab === 'tags' && (
+          <>
+            <div className="sec">Name tags</div>
+            {list.length === 0 && (
+              <p className="note">No saved names yet. In the operator page, open the Live tab, fill the Name tag box and tap Save to list.</p>
+            )}
+            <div className="g2">
+              {list.map((x: any, i: number) => (
+                <B key={i} on={activeTag === i} onClick={() => tapTag(i)}>
+                  <span className="nm">{x.name}</span>
+                  {x.sub ? <span className="sm">{x.sub}</span> : null}
+                </B>
+              ))}
+            </div>
+            <div className="sec">Options</div>
+            <div className="g2">
+              <B size="s" danger disabled={!(lower && lower.on)} onClick={hideTag}>Hide tag</B>
+              <B size="s" onClick={cycleAuto}>Auto hide: {auto ? `${auto}s` : 'off'}</B>
+            </div>
+          </>
+        )}
+
+        {tab === 'slides' && (
+          <>
+            <div className="sec">All slides</div>
+            <div className="g1">
+              {items.map((it, i) => (
+                <button
+                  key={i}
+                  className={`b row${i === idx ? ' on' : ''}`}
+                  onClick={() => patch({ currentIndex: i, ui: { cam: 0 } })}
+                >
+                  <span className="n">{i + 1}</span>
+                  <span className="tx">{it.title}</span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        {tab === 'over' && (
+          <>
+            <div className="sec">Announcement bar</div>
+            <div className="g1">
+              <B
+                on={!!ui.banner?.on}
+                disabled={!ui.banner?.text}
+                onClick={() => patch({ ui: { banner: { text: ui.banner?.text || '', on: !ui.banner?.on } } })}
+              >
+                <span className="nm">{ui.banner?.on ? 'Banner ON' : 'Banner off'}</span>
+                {ui.banner?.text ? <span className="sm">{ui.banner.text}</span> : null}
+              </B>
+            </div>
+
+            <div className="sec">Scrolling text</div>
+            <div className="g1">
+              <B
+                on={!!ui.ticker?.on}
+                disabled={!ui.ticker?.text}
+                onClick={() => patch({ ui: { ticker: { text: ui.ticker?.text || '', on: !ui.ticker?.on } } })}
+              >
+                <span className="nm">{ui.ticker?.on ? 'Scrolling text ON' : 'Scrolling text off'}</span>
+                {ui.ticker?.text ? <span className="sm">{ui.ticker.text}</span> : null}
+              </B>
+            </div>
+
+            <div className="sec">Clear</div>
+            <div className="g1">
+              <B danger onClick={hideAll}>Hide all overlays</B>
+            </div>
+            <p className="note">The text for the banner and scrolling text is typed in the operator page.</p>
+          </>
+        )}
+      </div>
+
+      <nav className="nav">
+        {tabs.map(([k, ic, label]) => (
+          <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
+            <span className="ic">{ic}</span>
+            {label}
+          </button>
         ))}
-      </div>
-      <div className="grid" style={{ marginTop: 10 }}>
-        <B small danger disabled={!(lower && lower.on)} onClick={hideTag}>Hide tag</B>
-        <B small onClick={cycleAuto}>Auto hide: {auto ? `${auto}s` : 'off'}</B>
-      </div>
-
-      <h2>Camera</h2>
-      <div className="grid g3">
-        {[1, 2, 3].map((n) => (
-          <B key={n} on={ui.cam === n} onClick={() => patch({ ui: { cam: n } })}>Cam {n}</B>
-        ))}
-      </div>
-      <div className="grid" style={{ marginTop: 10 }}>
-        <B small disabled={!ui.cam} onClick={() => patch({ ui: { cam: 0 } })}>Camera off</B>
-      </div>
-
-      <h2>Screen</h2>
-      <div className="grid">
-        <B wide danger={!!ui.blackout} on={!!ui.blackout} onClick={() => patch({ ui: { blackout: !ui.blackout } })}>
-          {ui.blackout ? 'Blackout is ON' : 'Blackout'}
-        </B>
-        <B disabled={idx <= 0} onClick={() => patch({ currentIndex: idx - 1, ui: { cam: 0 } })}>◂ Previous</B>
-        <B disabled={idx >= last} onClick={() => patch({ currentIndex: idx + 1, ui: { cam: 0 } })}>Next ▸</B>
-      </div>
-
-      <h2>Overlays</h2>
-      <div className="grid">
-        <B
-          on={!!ui.banner?.on}
-          disabled={!ui.banner?.text}
-          onClick={() => patch({ ui: { banner: { text: ui.banner?.text || '', on: !ui.banner?.on } } })}
-        >
-          Banner {ui.banner?.on ? 'ON' : 'off'}
-          {ui.banner?.text ? <span className="sm">{ui.banner.text}</span> : null}
-        </B>
-        <B
-          on={!!ui.ticker?.on}
-          disabled={!ui.ticker?.text}
-          onClick={() => patch({ ui: { ticker: { text: ui.ticker?.text || '', on: !ui.ticker?.on } } })}
-        >
-          Scrolling text {ui.ticker?.on ? 'ON' : 'off'}
-          {ui.ticker?.text ? <span className="sm">{ui.ticker.text}</span> : null}
-        </B>
-        <B wide danger onClick={hideAll}>Hide all overlays</B>
-      </div>
-
-      <h2>Slides</h2>
-      <div className="grid">
-        {items.map((it, i) => (
-          <B key={i} small on={i === idx} onClick={() => patch({ currentIndex: i, ui: { cam: 0 } })}>
-            {i + 1}. {it.title}
-          </B>
-        ))}
-      </div>
+      </nav>
     </main>
   );
 }
