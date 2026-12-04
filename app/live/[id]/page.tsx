@@ -126,7 +126,7 @@ export default function Live({ params }: { params: { id: string } }) {
   const [host, setHost] = useState(false);
   const [mon, setMon] = useState(false);
   const [out, setOut] = useState(false);
-  const silent = mon && out[opFile] = op;;
+  const silent = mon && !out;
   const [slide, setSlide] = useState<number | null>(null);
 
   const [stars, setStars] = useState<Star[]>([]);
@@ -609,7 +609,7 @@ export default function Live({ params }: { params: { id: string } }) {
                 onContextMenu={(e) => e.preventDefault()}
                 key={c.video + sound + idx}
                 src={c.video}
-                muted={mon || !sound}
+                muted={silent || !sound}
                 playsInline
                 autoPlay
                 onLoadedMetadata={seek}
@@ -625,7 +625,7 @@ export default function Live({ params }: { params: { id: string } }) {
                 src={embed(
                   c.video,
                   yt.current.s,
-                  mon || !sound
+                  silent || !sound
                 )}
                 title="Video"
                 allow="autoplay; fullscreen; picture-in-picture; encrypted-media" onLoad={killCaptions}
@@ -638,7 +638,7 @@ export default function Live({ params }: { params: { id: string } }) {
 
 
         {c && !c.countdown && c.camera && (
-          <CameraView sound={sound && !mon} />
+          <CameraView sound={sound && !silent} />
         )}
 
         {/* IMAGE */}
@@ -700,7 +700,7 @@ export default function Live({ params }: { params: { id: string } }) {
 
         {/* AUDIO */}
 
-        {sound && !mon && c && !c.countdown && !c.video && c.audio && (
+        {sound && !silent && c && !c.countdown && !c.video && c.audio && (
 
           <audio
             key={c.audio + idx}
@@ -714,7 +714,7 @@ export default function Live({ params }: { params: { id: string } }) {
 
         {camNo > 0 && slide === null && p.isLive && !dark && (
           <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
-            <CameraView cam={camNo} sound={sound && !mon} />
+            <CameraView cam={camNo} sound={sound && !silent} />
           </div>
         )}
 
