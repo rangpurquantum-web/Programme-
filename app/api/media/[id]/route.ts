@@ -22,8 +22,8 @@ export async function DELETE(_: Request, { params }: { params: { id: string } })
   if (!r.rows[0]) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   const info = parse(r.rows[0].url);
-  const key = process.env.CLOUDINARY_API_KEY;
-  const secret = process.env.CLOUDINARY_API_SECRET;
+  const key = process.env.CLOUDINARY_API_KEY?.trim();
+  const secret = process.env.CLOUDINARY_API_SECRET?.trim();
   let removed: boolean | null = null; // null = Cloudinary was not asked (keys missing)
   if (info && key && secret) {
     const timestamp = Math.floor(Date.now() / 1000);
