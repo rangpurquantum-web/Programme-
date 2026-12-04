@@ -1,4 +1,5 @@
 'use client';
+import LowerThird from "@/components/LowerThird";
 
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { locate } from '@/lib/timeline';
@@ -718,6 +719,7 @@ export default function Live({ params }: { params: { id: string } }) {
           </div>
         )}
 
+        {(!mon || out) && <LowerThird l={(ui as any).lower} />}
         {/* BANNER */}
 
         {banner && banner.on && banner.text && (

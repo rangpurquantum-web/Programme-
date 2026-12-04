@@ -1,4 +1,5 @@
 'use client';
+import LowerThirdControl from "@/components/LowerThirdControl";
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { locate } from '@/lib/timeline';
@@ -527,6 +528,7 @@ export default function Control({ params }: { params: { id: string } }) {
             <button className="ghost" onClick={() => save({ ui: { banner: { text: ui.banner?.text || '', on: false } } })}>Hide</button>
           </div>
           {ui.banner?.on && <p className="sub">Showing: {ui.banner.text}</p>}
+          <LowerThirdControl ui={ui} save={save} />
 
           <h2>Scrolling text</h2>
           <p className="sub">Moves along the bottom of the screen.</p>
