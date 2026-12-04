@@ -520,6 +520,7 @@ export default function Control({ params }: { params: { id: string } }) {
             <button className={`dark ${ui.blackout ? 'on' : ''}`} style={{ flex: 1, padding: 14 }} onClick={() => save({ ui: { blackout: !ui.blackout } })}>{ui.blackout ? 'Blackout is ON. Tap to show the screen' : 'Blackout (black screen, no sound)'}</button>
           </div>
 
+          <button style={{ width: "100%", padding: 16, marginBottom: 12 }} onClick={() => window.open(window.location.pathname.replace("/program/", "/control/"), "_blank")}>Open Controller ▸</button>
           <h2>Announcement bar</h2>
           <p className="sub">Appears at once over any slide.</p>
           <div className="row"><input value={bn} onChange={(e) => setBn(e.target.value)} placeholder={ui.banner?.text || 'Type the announcement'} /></div>
