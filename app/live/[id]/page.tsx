@@ -125,6 +125,8 @@ export default function Live({ params }: { params: { id: string } }) {
   const [sound, setSound] = useState(false);
   const [host, setHost] = useState(false);
   const [mon, setMon] = useState(false);
+  const [out, setOut] = useState(false);
+  const silent = mon && out[opFile] = op;;
   const [slide, setSlide] = useState<number | null>(null);
 
   const [stars, setStars] = useState<Star[]>([]);
@@ -139,6 +141,16 @@ export default function Live({ params }: { params: { id: string } }) {
   const t0 = useRef(Date.now());
 
   const yt = useRef({ k: '', s: 0 });
+
+  useEffect(() => {
+    const on = () => setSound(true);
+    window.addEventListener('pointerdown', on, { once: true });
+    window.addEventListener('keydown', on, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', on);
+      window.removeEventListener('keydown', on);
+    };
+  }, []);
 
 
   // INITIAL LOAD
@@ -479,7 +491,7 @@ export default function Live({ params }: { params: { id: string } }) {
 
   return (
 
-    <main className={`live ${mon ? 'monpage' : ''}`}>
+    <main className={`live ${mon ? 'monpage' : ''}`} style={out ? { cursor: 'none' } : undefined}>
 
       {!mon && wait > 0 && (
 
