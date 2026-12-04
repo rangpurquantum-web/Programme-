@@ -248,11 +248,12 @@ export default function Live({ params }: { params: { id: string } }) {
   const showing = !!p && (slide !== null || p.isLive);
 
   const dark = !!p?.ui?.blackout && slide === null;
+  const blank = !!(p?.ui as any)?.blank && slide === null;
 
   const cur = showing ? items[idx] : undefined;
 
   const c =
-    cur && !eff.over && !dark
+    cur && !eff.over && !dark && !blank
       ? cur
       : undefined;
 
@@ -560,7 +561,7 @@ export default function Live({ params }: { params: { id: string } }) {
 
         {/* EMPTY SLIDE - STARTING SOON REMOVED */}
 
-        {!cur && (
+        {!cur && !blank && (
 
           <div className="slide">
 
@@ -713,7 +714,7 @@ export default function Live({ params }: { params: { id: string } }) {
         )}
 
 
-        {camNo > 0 && slide === null && p.isLive && !dark && (
+        {camNo > 0 && slide === null && !blank && p.isLive && !dark && (
           <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
             <CameraView cam={camNo} sound={sound && !silent} />
           </div>

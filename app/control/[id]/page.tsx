@@ -199,16 +199,16 @@ export default function Control({ params }: { params: { id: string } }) {
           <>
             <div className="sec">Camera</div>
             <div className="g4">
-              <B size="sq" disabled={!ui.cam} onClick={() => patch({ ui: { cam: 0 } })}>Off</B>
+              <B size="sq" disabled={!ui.cam} onClick={() => patch({ ui: { cam: 0, blank: false } })}>Off</B>
               {[1, 2, 3].map((n) => (
-                <B key={n} size="sq" on={ui.cam === n} onClick={() => patch({ ui: { cam: n } })}>Cam {n}</B>
+                <B key={n} size="sq" on={ui.cam === n} onClick={() => patch({ ui: { cam: n, blank: false } })}>Cam {n}</B>
               ))}
             </div>
 
             <div className="sec">Slides</div>
             <div className="g2">
-              <B disabled={idx <= 0} onClick={() => patch({ currentIndex: idx - 1, ui: { cam: 0 } })}>◂ Previous</B>
-              <B disabled={idx >= last} onClick={() => patch({ currentIndex: idx + 1, ui: { cam: 0 } })}>Next ▸</B>
+              <B disabled={idx <= 0} onClick={() => patch({ currentIndex: idx - 1, ui: { cam: 0, blank: false } })}>◂ Previous</B>
+              <B disabled={idx >= last} onClick={() => patch({ currentIndex: idx + 1, ui: { cam: 0, blank: false } })}>Next ▸</B>
             </div>
             <p className="note">Now showing: {idx + 1}. {items[idx]?.title || '-'}</p>
 
@@ -228,6 +228,7 @@ export default function Control({ params }: { params: { id: string } }) {
               <p className="note">No saved names yet. In the operator page, open the Live tab, fill the Name tag box and tap Save to list.</p>
             )}
             <div className="g2">
+          <B on={!!(ui as any).blank} onClick={() => patch({ ui: { blank: !(ui as any).blank, cam: 0 } })}><span className="nm">Background only</span><span className="sm">{(ui as any).blank ? "ON, tap to show slide" : "Show only background"}</span></B>
               {list.map((x: any, i: number) => (
                 <B key={i} on={activeTag === i} onClick={() => tapTag(i)}>
                   <span className="nm">{x.name}</span>
@@ -251,7 +252,7 @@ export default function Control({ params }: { params: { id: string } }) {
                 <button
                   key={i}
                   className={`b row${i === idx ? ' on' : ''}`}
-                  onClick={() => patch({ currentIndex: i, ui: { cam: 0 } })}
+                  onClick={() => patch({ currentIndex: i, ui: { cam: 0, blank: false } })}
                 >
                   <span className="n">{i + 1}</span>
                   <span className="tx">{it.title}</span>
