@@ -19,7 +19,6 @@ const D = {
   slides: 'M3 6a2 2 0 012-2h14a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V6zM8 21h8M12 17v4',
   add: 'M12 5v14M5 12h14',
   tags: 'M20 12l-8 8-9-9V4h7l10 9zM8 8h.01',
-  tags: 'M20 12l-8 8-9-9V4h7l10 9zM8 8h.01',
   look: 'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4',
   live: 'M12 12h.01M16.2 7.8a6 6 0 010 8.4M7.8 16.2a6 6 0 010-8.4M19 5a10 10 0 010 14M5 19A10 10 0 015 5',
   edit: 'M4 20h4L19 9l-4-4L4 16v4z',
@@ -354,7 +353,6 @@ export default function Control({ params }: { params: { id: string } }) {
     { id: 'add', label: editing !== null ? 'Edit' : 'Add' },
     { id: 'look', label: 'Look' },
     { id: 'tags', label: 'Tags' },
-    { id: 'tags', label: 'Tags' },
     { id: 'camera', label: 'Camera' },
     { id: 'live', label: 'Live' },
   ];
@@ -582,13 +580,6 @@ export default function Control({ params }: { params: { id: string } }) {
             <div className="row"><textarea value={code} onChange={(e) => setCode(e.target.value)} placeholder="<style>...</style>" rows={6} /></div>
             <button onClick={() => { if (code.trim()) { save({ background: 'code:' + code }); setCode(''); } }}>Use code</button>
           </div>
-        </>
-      )}
-
-      {tab === 'tags' && (
-        <>
-          <p className="hint">Make name tags that show over the live screen. Saved tags appear as buttons in the Controller.</p>
-          <button className="ghost" style={{ width: '100%' }} onClick={() => window.open(window.location.pathname.replace('/program/', '/control/'), '_blank')}>Open controller ▸</button>
         </>
       )}
 
