@@ -1,4 +1,5 @@
 'use client';
+import ControlAudio from '@/components/ControlAudio';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -18,7 +19,7 @@ type P = {
   };
 };
 
-type Tab = 'main' | 'tags' | 'slides' | 'over';
+type Tab = 'main' | 'tags' | 'slides' | 'over' | 'audio';
 
 const CSS = `
 .ctl{min-height:100vh;background:#0b1020;color:#fff;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;padding-bottom:96px}
@@ -80,12 +81,13 @@ export default function Control({ params }: { params: { id: string } }) {
   const [err, setErr] = useState('');
   const [auto, setAuto] = useState(8);
   const [tab, setTab] = useState<Tab>('main');
+  const [skew, setSkew] = useState(0);
   const timer = useRef<any>(null);
 
   const load = useCallback(async () => {
     try {
       const r = await fetch(`/api/programs/${params.id}`, { cache: 'no-store' });
-      if (r.ok) setP(await r.json());
+      if (r.ok) { const d = await r.json(); setP(d); setSkew(new Date(d.serverNow).getTime() - Date.now()); }
     } catch {}
   }, [params.id]);
 
@@ -176,6 +178,7 @@ export default function Control({ params }: { params: { id: string } }) {
     ['tags', '🏷', 'Tags'],
     ['slides', '🖼', 'Slides'],
     ['over', '📢', 'Overlays'],
+    ['audio', '🎵', 'Audio'],
   ];
 
   return (
@@ -262,6 +265,7 @@ export default function Control({ params }: { params: { id: string } }) {
           </>
         )}
 
+        {tab === 'audio' && <ControlAudio ui={ui} patch={patch} skew={skew} />}
         {tab === 'over' && (
           <>
             <div className="sec">Announcement bar</div>

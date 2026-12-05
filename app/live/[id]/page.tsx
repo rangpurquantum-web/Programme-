@@ -1,4 +1,5 @@
 'use client';
+import AudioPlayer from '@/components/AudioPlayer';
 import LowerThird from "@/components/LowerThird";
 
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
@@ -721,6 +722,7 @@ export default function Live({ params }: { params: { id: string } }) {
         )}
 
         {(!mon || out) && <LowerThird l={(ui as any).lower} />}
+        <AudioPlayer a={(ui as any).audio} skew={slide !== null ? 0 : skew} on={sound && !silent} />
         {/* BANNER */}
 
         {banner && banner.on && banner.text && (

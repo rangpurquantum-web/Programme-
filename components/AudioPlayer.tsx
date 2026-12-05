@@ -1,0 +1,38 @@
+'use client';
+import { useEffect, useRef } from 'react';
+
+export type A = { url: string; name?: string; dur?: number; playing: boolean; off: number; at: number; vol: number; n: number };
+
+export default function AudioPlayer({ a, skew, on }: { a?: A | null; skew: number; on: boolean }) {
+  const el = useRef<HTMLAudioElement>(null);
+
+  useEffect(() => {
+    const e = el.current;
+    if (!e) return;
+    const tick = () => {
+      if (!a || !a.url || !on) {
+        e.pause();
+        return;
+      }
+      e.volume = Math.max(0, Math.min(1, typeof a.vol === 'number' ? a.vol : 1));
+      const want = a.playing ? a.off + (Date.now() + skew - a.at) / 1000 : a.off;
+      if (a.dur && want >= a.dur) {
+        if (!e.paused) e.pause();
+        return;
+      }
+      if (a.playing) {
+        if (Math.abs(e.currentTime - want) > 1.5) e.currentTime = want;
+        if (e.paused) e.play().catch(() => {});
+      } else {
+        if (!e.paused) e.pause();
+        if (Math.abs(e.currentTime - want) > 0.3) e.currentTime = want;
+      }
+    };
+    tick();
+    const h = setInterval(tick, 700);
+    return () => clearInterval(h);
+  }, [a?.url, a?.playing, a?.off, a?.at, a?.vol, a?.n, a?.dur, skew, on]);
+
+  if (!a || !a.url) return null;
+  return <audio ref={el} src={a.url} preload="auto" />;
+}

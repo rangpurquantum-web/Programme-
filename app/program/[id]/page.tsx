@@ -1,4 +1,5 @@
 'use client';
+import AudioControl from '@/components/AudioControl';
 import LowerThirdControl from "@/components/LowerThirdControl";
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';

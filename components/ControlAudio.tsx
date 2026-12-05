@@ -1,0 +1,128 @@
+'use client';
+import { useEffect, useState } from 'react';
+import type { MouseEvent } from 'react';
+
+type Item = { name: string; url: string };
+
+function probe(url: string): Promise<number> {
+  return new Promise((resolve) => {
+    const el = new Audio();
+    let done = false;
+    let tm: any;
+    const end = (n: number) => {
+      if (done) return;
+      done = true;
+      clearTimeout(tm);
+      el.removeAttribute('src');
+      el.load();
+      resolve(n);
+    };
+    tm = setTimeout(() => end(0), 12000);
+    el.preload = 'metadata';
+    el.onloadedmetadata = () => end(isFinite(el.duration) ? el.duration : 0);
+    el.onerror = () => end(0);
+    el.src = url;
+  });
+}
+
+const fmt = (x: number) => {
+  const s = Math.max(0, Math.floor(x));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+export default function ControlAudio({ ui, patch, skew }: { ui: any; patch: (b: any) => any; skew: number }) {
+  const a = ui?.audio;
+  const list: Item[] = ui?.audioList || [];
+  const [, tick] = useState(0);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const h = setInterval(() => tick((x) => x + 1), 400);
+    return () => clearInterval(h);
+  }, []);
+
+  const srv = () => Date.now() + skew;
+  const has = !!(a && a.url);
+  const pos = has ? Math.min(a.dur || 1e9, Math.max(0, a.playing ? a.off + (srv() - a.at) / 1000 : a.off)) : 0;
+  const ended = !!(has && a.dur && a.playing && pos >= a.dur);
+  const playing = !!(has && a.playing && !ended);
+  const vol = has && typeof a.vol === 'number' ? a.vol : 1;
+
+  const upd = (p: any) => {
+    if (!has) return;
+    patch({ ui: { audio: { ...a, off: pos, at: srv(), ...p } } });
+  };
+
+  async function start(it: Item) {
+    if (busy) return;
+    setBusy(true);
+    const dur = await probe(it.url);
+    setBusy(false);
+    patch({
+      ui: {
+        audio: { url: it.url, name: it.name, dur: Math.ceil(dur), playing: true, off: 0, at: srv(), vol: has ? vol : 1, n: Date.now() },
+      },
+    });
+  }
+
+  function seek(e: MouseEvent<HTMLDivElement>) {
+    if (!has || !a.dur) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * a.dur;
+    upd({ off: Math.max(0, Math.min(a.dur - 0.5, x)) });
+  }
+
+  const jump = (d: number) => {
+    const t = pos + d;
+    upd({ off: Math.max(0, a.dur ? Math.min(a.dur - 0.5, t) : t) });
+  };
+
+  const toggle = () => (ended ? upd({ off: 0, playing: true }) : upd({ playing: !playing }));
+  const setVol = (v: number) => upd({ vol: Math.max(0, Math.min(1, Math.round(v * 10) / 10)) });
+
+  return (
+    <>
+      <div className="sec">Now playing</div>
+      {has ? (
+        <>
+          <div style={{ background: '#1b2340', borderRadius: 16, padding: 14, marginBottom: 12 }}>
+            <div style={{ fontWeight: 700, fontSize: 17, marginBottom: 10, wordBreak: 'break-word' }}>{a.name || 'Audio'}</div>
+            <div onClick={seek} style={{ height: 16, borderRadius: 99, background: '#0b1020', cursor: 'pointer', overflow: 'hidden' }}>
+              <div style={{ width: a.dur ? `${Math.min(100, (pos / a.dur) * 100)}%` : '0%', height: '100%', background: 'linear-gradient(90deg,#f5c04a,#e8913a)' }} />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, opacity: 0.8, marginTop: 6 }}>
+              <span>{fmt(pos)}</span>
+              <span>{a.dur ? fmt(a.dur) : '--:--'}</span>
+            </div>
+          </div>
+
+          <div className="g4">
+            <button className="b sq" onClick={() => jump(-10)}>−10s</button>
+            <button className={`b sq ${playing ? 'on' : ''}`} onClick={toggle}>{playing ? 'Pause' : ended ? 'Replay' : 'Play'}</button>
+            <button className="b sq" onClick={() => jump(10)}>+10s</button>
+            <button className="b sq d" onClick={() => patch({ ui: { audio: null } })}>Stop</button>
+          </div>
+
+          <div className="sec">Volume {Math.round(vol * 100)}%</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+            <button className="b sq" onClick={() => setVol(vol - 0.1)}>Vol −</button>
+            <button className={`b sq ${vol === 0 ? 'on' : ''}`} onClick={() => setVol(vol === 0 ? 1 : 0)}>{vol === 0 ? 'Unmute' : 'Mute'}</button>
+            <button className="b sq" onClick={() => setVol(vol + 0.1)}>Vol +</button>
+          </div>
+        </>
+      ) : (
+        <p className="note">Nothing playing. Tap an audio below.</p>
+      )}
+
+      <div className="sec">Audio list</div>
+      {list.length === 0 && <p className="note">No audio yet. In the operator page open the Tags tab and add audio to the list.</p>}
+      <div className="g1">
+        {list.map((it, i) => (
+          <button key={i} className={`b s ${has && a.url === it.url ? 'on' : ''}`} onClick={() => start(it)}>
+            {busy ? '…' : it.name}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
