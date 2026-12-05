@@ -1,5 +1,6 @@
 'use client';
 import ControlAudio from '@/components/ControlAudio';
+import ControlVideo from '@/components/ControlVideo';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -19,7 +20,7 @@ type P = {
   };
 };
 
-type Tab = 'main' | 'tags' | 'slides' | 'over' | 'audio';
+type Tab = 'main' | 'tags' | 'slides' | 'over' | 'audio' | 'video';
 
 const CSS = `
 .ctl{min-height:100vh;background:#0b1020;color:#fff;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;padding-bottom:96px}
@@ -179,6 +180,7 @@ export default function Control({ params }: { params: { id: string } }) {
     ['slides', '🖼', 'Slides'],
     ['over', '📢', 'Overlays'],
     ['audio', '🎵', 'Audio'],
+    ['video', '🎬', 'Video'],
   ];
 
   return (
@@ -266,6 +268,7 @@ export default function Control({ params }: { params: { id: string } }) {
         )}
 
         {tab === 'audio' && <ControlAudio ui={ui} patch={patch} skew={skew} />}
+        {tab === 'video' && <ControlVideo ui={ui} patch={patch} skew={skew} />}
         {tab === 'over' && (
           <>
             <div className="sec">Announcement bar</div>

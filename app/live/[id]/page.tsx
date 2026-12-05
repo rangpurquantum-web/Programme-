@@ -1,5 +1,6 @@
 'use client';
 import AudioPlayer from '@/components/AudioPlayer';
+import VideoPlayer from '@/components/VideoPlayer';
 import LowerThird from "@/components/LowerThird";
 
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
@@ -130,6 +131,7 @@ export default function Live({ params }: { params: { id: string } }) {
   const [out, setOut] = useState(false);
   const silent = mon && !out;
   const [slide, setSlide] = useState<number | null>(null);
+  const [ovl, setOvl] = useState(false);
 
   const [stars, setStars] = useState<Star[]>([]);
 
@@ -612,7 +614,7 @@ export default function Live({ params }: { params: { id: string } }) {
                 onContextMenu={(e) => e.preventDefault()}
                 key={c.video + sound + idx}
                 src={c.video}
-                muted={silent || !sound}
+                muted={silent || !sound || ovl}
                 playsInline
                 autoPlay
                 onLoadedMetadata={seek}
@@ -703,7 +705,7 @@ export default function Live({ params }: { params: { id: string } }) {
 
         {/* AUDIO */}
 
-        {sound && !silent && c && !c.countdown && !c.video && c.audio && (
+        {sound && !silent && !ovl && c && !c.countdown && !c.video && c.audio && (
 
           <audio
             key={c.audio + idx}
@@ -723,6 +725,7 @@ export default function Live({ params }: { params: { id: string } }) {
 
         {(!mon || out) && <LowerThird l={(ui as any).lower} />}
         <AudioPlayer a={(ui as any).audio} skew={slide !== null ? 0 : skew} on={sound && !silent} />
+        <VideoPlayer v={(ui as any).video} skew={slide !== null ? 0 : skew} on={sound && !silent} onActive={setOvl} />
         {/* BANNER */}
 
         {banner && banner.on && banner.text && (

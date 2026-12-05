@@ -1,5 +1,6 @@
 'use client';
 import AudioControl from '@/components/AudioControl';
+import VideoControl from '@/components/VideoControl';
 import LowerThirdControl from "@/components/LowerThirdControl";
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -598,6 +599,7 @@ export default function Control({ params }: { params: { id: string } }) {
       {tab === 'audio' && (
         <div className="card">
           <AudioControl ui={ui} save={save} items={p.items} />
+          <VideoControl ui={ui} save={save} items={p.items} />
         </div>
       )}
 
