@@ -1,4 +1,5 @@
 'use client';
+import CodeTexts from './CodeTexts';
 import { useEffect, useRef, useState } from 'react';
 
 type Cfg = {
@@ -99,6 +100,7 @@ export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch:
       {sel('style', 'Style', [['glass', 'Blur glass'], ['solid', 'Solid color']])}
       {sel('anim', 'Animation', [['slide', 'Slide'], ['fade', 'Fade'], ['zoom', 'Zoom']])}
       <label className="fld"><span>Custom code (optional). If filled, it replaces the design above</span><textarea rows={5} value={f.code} onChange={(e) => set('code', e.target.value)} placeholder="<style>...</style><div>...</div>" style={{ width: '100%', padding: 8, font: '12px monospace', boxSizing: 'border-box' }} /></label>
+      <CodeTexts code={f.code} onChange={(c) => set('code', c)} />
 
       <div className="row">
         <span className="sub">Blur {f.blur}</span>
