@@ -1,4 +1,5 @@
 'use client';
+import { parseFont } from '@/lib/gfont';
 import { useEffect, useRef, useState } from 'react';
 
 type Cfg = {
@@ -112,7 +113,19 @@ export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch:
     </div>
   );
 
-  const fontSel = sel('font', 'Font', [['default', 'Default'], ['sutonny', 'SutonnyOMJ']]);
+  const fontSel = (
+    <>
+      {sel('font', 'Font', [['default', 'Default'], ['sutonny', 'SutonnyOMJ'], ['google', 'Google font (link)']])}
+      {f.font === 'google' && (
+        <>
+          <div className="row">
+            <input value={f.fontUrl} onChange={(e) => set('fontUrl', e.target.value)} placeholder="Paste Google Fonts link or font name" />
+          </div>
+          {parseFont(f.fontUrl) ? <p className="hint" style={{ margin: '-4px 0 10px' }}>✓ {parseFont(f.fontUrl)?.family}</p> : null}
+        </>
+      )}
+    </>
+  );
   const sizeSel = sel('size', 'Size', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large'], ['xl', 'Extra large']]);
 
   const rows = f.details.split('\n').map((s) => ({ big: s.startsWith('*'), t: s.startsWith('*') ? s.slice(1) : s }));

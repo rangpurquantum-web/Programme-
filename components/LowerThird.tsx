@@ -1,4 +1,5 @@
 'use client';
+import { parseFont } from '@/lib/gfont';
 import { useEffect, useState } from 'react';
 import CodeTag from './CodeTag';
 
@@ -77,6 +78,17 @@ export default function LowerThird({ l }: { l?: L }) {
     return () => clearTimeout(t);
   }, [sig]);
 
+  const gfHref = cur && (cur as any).font === 'google' ? parseFont(String((cur as any).fontUrl || ''))?.href || '' : '';
+  useEffect(() => {
+    if (!gfHref) return;
+    const have = Array.from(document.querySelectorAll('link[data-gf]')).some((x) => x.getAttribute('data-gf') === gfHref);
+    if (have) return;
+    const el = document.createElement('link');
+    el.rel = 'stylesheet';
+    el.href = gfHref;
+    el.setAttribute('data-gf', gfHref);
+    document.head.appendChild(el);
+  }, [gfHref]);
   if (!cur) return null;
   if ((cur as any).code) return <CodeTag key={cur.n} c={cur as any} leaving={leaving} />;
 
