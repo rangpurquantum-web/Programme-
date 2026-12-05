@@ -725,7 +725,7 @@ export default function Live({ params }: { params: { id: string } }) {
 
         {(!mon || out) && <LowerThird l={(ui as any).lower} />}
         <AudioPlayer a={(ui as any).audio} skew={slide !== null ? 0 : skew} on={sound && !silent} />
-        <VideoPlayer v={(ui as any).video} skew={slide !== null ? 0 : skew} on={sound && !silent} onActive={setOvl} />
+        <VideoPlayer v={(ui as any).video} skew={slide !== null ? 0 : skew} on={sound && !silent} onActive={setOvl} fsBtn={!mon} />
         {/* BANNER */}
 
         {banner && banner.on && banner.text && (

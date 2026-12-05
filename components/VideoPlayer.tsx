@@ -3,9 +3,18 @@ import { useEffect, useRef, useState } from 'react';
 
 export type V = { url: string; name?: string; dur?: number; playing: boolean; off: number; at: number; vol: number; n: number };
 
-export default function VideoPlayer({ v, skew, on, onActive }: { v?: V | null; skew: number; on: boolean; onActive?: (b: boolean) => void }) {
+export default function VideoPlayer({ v, skew, on, onActive, fsBtn }: { v?: V | null; skew: number; on: boolean; onActive?: (b: boolean) => void; fsBtn?: boolean }) {
   const el = useRef<HTMLVideoElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const [show, setShow] = useState(false);
+
+  function goFs() {
+    const d: any = document;
+    const p: any = box.current?.closest('.player');
+    if (!p) return;
+    if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen)?.call(d);
+    else (p.requestFullscreen || p.webkitRequestFullscreen)?.call(p);
+  }
 
   useEffect(() => {
     const e = el.current;
@@ -45,7 +54,7 @@ export default function VideoPlayer({ v, skew, on, onActive }: { v?: V | null; s
 
   if (!v || !v.url) return null;
   return (
-    <div style={{ position: 'absolute', inset: 0, zIndex: 3, background: '#000', display: show ? 'block' : 'none', pointerEvents: 'none' }}>
+    <div ref={box} style={{ position: 'absolute', inset: 0, zIndex: 3, background: '#000', display: show ? 'block' : 'none', pointerEvents: 'none' }}>
       <video
         ref={el}
         key={v.url + v.n}
@@ -54,8 +63,16 @@ export default function VideoPlayer({ v, skew, on, onActive }: { v?: V | null; s
         playsInline
         muted
         onContextMenu={(e) => e.preventDefault()}
-        style={{ width: '100%', height: '100%', objectFit: 'cover', border: 0 }}
+        style={{ width: '100%', height: '100%', objectFit: 'contain', border: 0 }}
       />
+      {fsBtn && (
+        <button
+          onClick={goFs}
+          style={{ position: 'absolute', right: 12, bottom: 14, zIndex: 5, pointerEvents: 'auto', padding: '10px 16px', background: 'rgba(0,0,0,.75)', color: '#fff', border: '1px solid rgba(255,255,255,.4)', borderRadius: 8, cursor: 'pointer', fontSize: 15 }}
+        >
+          ⛶ Full screen
+        </button>
+      )}
     </div>
   );
 }
