@@ -4,13 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 type Cfg = {
   name: string; sub: string; details: string; showDetails: boolean;
   size: string; pos: string; side: string; theme: string;
-  style: string; anim: string; blur: number; glow: boolean;
+  style: string; anim: string; blur: number; glow: boolean; code: string;
 };
 
 const DEF: Cfg = {
   name: '', sub: '', details: '', showDetails: true,
   size: 'l', pos: 'bottom', side: 'left', theme: 'gold',
-  style: 'glass', anim: 'slide', blur: 22, glow: true,
+  style: 'glass', anim: 'slide', blur: 22, glow: true, code: '',
 };
 
 export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch: any) => any }) {
@@ -98,6 +98,7 @@ export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch:
       {sel('theme', 'Color', [['gold', 'Gold'], ['green', 'Green'], ['blue', 'Blue'], ['red', 'Red'], ['white', 'White']])}
       {sel('style', 'Style', [['glass', 'Blur glass'], ['solid', 'Solid color']])}
       {sel('anim', 'Animation', [['slide', 'Slide'], ['fade', 'Fade'], ['zoom', 'Zoom']])}
+      <label className="fld"><span>Custom code (optional). If filled, it replaces the design above</span><textarea rows={5} value={f.code} onChange={(e) => set('code', e.target.value)} placeholder="<style>...</style><div>...</div>" style={{ width: '100%', padding: 8, font: '12px monospace', boxSizing: 'border-box' }} /></label>
 
       <div className="row">
         <span className="sub">Blur {f.blur}</span>

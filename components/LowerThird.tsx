@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import CodeTag from './CodeTag';
 
 export type L = {
   name: string; sub?: string; details?: string; showDetails?: boolean;
@@ -77,6 +78,7 @@ export default function LowerThird({ l }: { l?: L }) {
   }, [sig]);
 
   if (!cur) return null;
+  if ((cur as any).code) return <CodeTag key={cur.n} c={cur as any} leaving={leaving} />;
 
   const c = cur;
   const size = c.size && K[c.size] ? c.size : 'l';
