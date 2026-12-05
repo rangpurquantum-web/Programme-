@@ -13,12 +13,13 @@ import CameraPanel from '@/components/CameraPanel';
 type Item = { title: string; speaker?: string; text?: string; image?: string; audio?: string; video?: string; countdown?: number; duration?: number; show?: number; size?: string; font?: string; color?: string; auto?: boolean; camera?: boolean };
 type Ui = { cam?: number; blackout?: boolean; blank?: boolean; banner?: { text: string; on: boolean }; ticker?: { text: string; on: boolean } };
 type P = { _id: string; title: string; items: Item[]; startAt: string | null; background: string; shownAt: string | null; serverNow: string; currentIndex: number; isLive: boolean; ui?: Ui };
-type Tab = 'slides' | 'add' | 'look' | 'live' | 'camera' | 'tags';
+type Tab = 'slides' | 'add' | 'look' | 'live' | 'camera' | 'tags' | 'audio';
 type MediaKey = 'image' | 'audio' | 'video';
 
 const D = {
   slides: 'M3 6a2 2 0 012-2h14a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V6zM8 21h8M12 17v4',
   add: 'M12 5v14M5 12h14',
+  audio: 'M9 18V5l12-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM21 16a3 3 0 11-6 0 3 3 0 016 0z',
   tags: 'M20 12l-8 8-9-9V4h7l10 9zM8 8h.01',
   look: 'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4',
   live: 'M12 12h.01M16.2 7.8a6 6 0 010 8.4M7.8 16.2a6 6 0 010-8.4M19 5a10 10 0 010 14M5 19A10 10 0 015 5',
@@ -354,6 +355,7 @@ export default function Control({ params }: { params: { id: string } }) {
     { id: 'add', label: editing !== null ? 'Edit' : 'Add' },
     { id: 'look', label: 'Look' },
     { id: 'tags', label: 'Tags' },
+    { id: 'audio', label: 'Audio' },
     { id: 'camera', label: 'Camera' },
     { id: 'live', label: 'Live' },
   ];
@@ -591,6 +593,12 @@ export default function Control({ params }: { params: { id: string } }) {
           </div>
           <button className="ghost" style={{ width: '100%' }} onClick={() => window.open(window.location.pathname.replace('/program/', '/control/'), '_blank')}>Open controller ▸</button>
         </>
+      )}
+
+      {tab === 'audio' && (
+        <div className="card">
+          <AudioControl ui={ui} save={save} items={p.items} />
+        </div>
       )}
 
       {tab === 'live' && (
