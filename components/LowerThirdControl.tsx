@@ -1,36 +1,52 @@
 'use client';
-import CodeTexts from './CodeTexts';
 import { useEffect, useRef, useState } from 'react';
 
 type Cfg = {
   name: string; sub: string; details: string; showDetails: boolean;
   size: string; pos: string; side: string; theme: string;
-  style: string; anim: string; blur: number; glow: boolean; code: string;
+  style: string; anim: string; blur: number; glow: boolean;
+  code: string; look: string; font: string; c1: string; c2: string;
 };
 
 const DEF: Cfg = {
   name: '', sub: '', details: '', showDetails: true,
   size: 'l', pos: 'bottom', side: 'left', theme: 'gold',
-  style: 'glass', anim: 'slide', blur: 22, glow: true, code: '',
+  style: 'glass', anim: 'slide', blur: 22, glow: true,
+  code: '', look: 'classic', font: 'default', c1: '#C58B18', c2: '#222222',
 };
 
-export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch: any) => any }) {
-  const l = ui?.lower;
-  const list: Cfg[] = ui?.lowerList || [];
+const TYPES: [string, string, string][] = [
+  ['classic', '▭', 'Classic bar'],
+  ['light', '💡', 'Swinging light'],
+  ['icon', '◉', 'Icon + name'],
+  ['words', '✦', 'Words'],
+  ['code', '＋', 'My code'],
+];
 
-  const [f, setF] = useState<Cfg>(() => {
-    const o: any = { ...DEF };
-    if (l) (Object.keys(DEF) as (keyof Cfg)[]).forEach((k) => { if (l[k] !== undefined) o[k] = l[k]; });
-    return o;
-  });
+const typeOf = (p: any): string => (p.code ? 'code' : p.look || 'classic');
+
+export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch: any) => any; mode?: string }) {
+  const l = ui?.lower;
+  const all: Cfg[] = ui?.lowerList || [];
+
+  const [f, setF] = useState<Cfg>({ ...DEF });
   const [secs, setSecs] = useState(8);
-  const timer = useRef<any>(null);
   const [ei, setEi] = useState<number | null>(null);
+  const timer = useRef<any>(null);
 
   const set = (k: keyof Cfg, v: any) => setF((o) => ({ ...o, [k]: v }));
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const clean = (c: Cfg): Cfg => ({ ...c, name: c.name.trim(), sub: c.sub.trim(), details: c.details.trim() });
+  const clean = (c: Cfg): Cfg => ({
+    ...c,
+    name: c.name.trim(),
+    sub: c.sub.trim(),
+    details:
+      c.look === 'words'
+        ? c.details.split('\n').map((s) => s.trim()).filter((s) => s && s !== '*').join('\n')
+        : c.details.trim(),
+    code: c.look === 'code' ? c.code : '',
+  });
   const push = (c: Cfg, on: boolean, n: number) => save({ ui: { lower: { ...clean(c), on, n } } });
 
   function show(c: Cfg) {
@@ -52,12 +68,17 @@ export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch:
 
   function addPre() {
     if (!f.name.trim()) return;
-    if (ei !== null && list[ei]) { save({ ui: { lowerList: list.map((x, k) => (k === ei ? clean(f) : x)) } }); setEi(null); } else { save({ ui: { lowerList: [...list, clean(f)] } }); }
+    if (ei !== null && all[ei]) {
+      save({ ui: { lowerList: all.map((x, k) => (k === ei ? clean(f) : x)) } });
+      setEi(null);
+    } else {
+      save({ ui: { lowerList: [...all, clean(f)] } });
+    }
   }
 
   function delPre(i: number) {
     setEi(null);
-    save({ ui: { lowerList: list.filter((_, k) => k !== i) } });
+    save({ ui: { lowerList: all.filter((_, k) => k !== i) } });
   }
 
   const sel = (k: keyof Cfg, label: string, opts: [string, string][]) => (
@@ -71,42 +92,138 @@ export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch:
     </div>
   );
 
+  const fontSel = sel('font', 'Font', [['default', 'Default'], ['sutonny', 'SutonnyOMJ']]);
+
+  const rows = f.details.split('\n').map((s) => ({ big: s.startsWith('*'), t: s.startsWith('*') ? s.slice(1) : s }));
+  const setRows = (r: { big: boolean; t: string }[]) => set('details', r.map((x) => (x.big ? '*' : '') + x.t).join('\n'));
+
   return (
     <>
-      <h2>Name tag</h2>
-      <p className="sub">Name, title and details appear over the live screen.</p>
-
-      <div className="row"><input value={f.name} onChange={(e) => set('name', e.target.value)} placeholder="Name or program" /></div>
-      <div className="row"><input value={f.sub} onChange={(e) => set('sub', e.target.value)} placeholder="Title or date" /></div>
-      <div className="row">
-        <textarea
-          rows={3}
-          value={f.details}
-          onChange={(e) => set('details', e.target.value)}
-          placeholder="Details (each line separate)"
-          style={{ width: '100%', padding: 8, font: 'inherit', boxSizing: 'border-box' }}
-        />
+      <h2>Animations</h2>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(120px,1fr))', gap: 8, marginBottom: 16 }}>
+        {TYPES.map(([k, ic, lb]) => (
+          <button
+            key={k}
+            className="ghost"
+            onClick={() => set('look', k)}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 4,
+              minHeight: 64,
+              ...(f.look === k ? { background: '#2563eb', borderColor: '#2563eb', color: '#fff' } : {}),
+            }}
+          >
+            <span style={{ fontSize: 20 }}>{ic}</span>
+            <span style={{ fontSize: 13 }}>{lb}</span>
+          </button>
+        ))}
       </div>
 
-      <div className="row">
-        <label className="sub"><input type="checkbox" checked={f.showDetails} onChange={(e) => set('showDetails', e.target.checked)} /> Show details</label>
-        <label className="sub"><input type="checkbox" checked={f.glow} onChange={(e) => set('glow', e.target.checked)} /> Glow shape</label>
+      {f.look === 'classic' && (
+        <>
+          <div className="row"><input value={f.name} onChange={(e) => set('name', e.target.value)} placeholder="Name or program" /></div>
+          <div className="row"><input value={f.sub} onChange={(e) => set('sub', e.target.value)} placeholder="Title or date" /></div>
+          <div className="row">
+            <textarea
+              rows={3}
+              value={f.details}
+              onChange={(e) => set('details', e.target.value)}
+              placeholder="Details (each line separate)"
+              style={{ width: '100%', padding: 8, font: 'inherit', boxSizing: 'border-box' }}
+            />
+          </div>
+          {fontSel}
+          <details className="help">
+            <summary>More options</summary>
+            <div className="row" style={{ marginTop: 10 }}>
+              <label className="sub"><input type="checkbox" checked={f.showDetails} onChange={(e) => set('showDetails', e.target.checked)} /> Show details</label>
+              <label className="sub"><input type="checkbox" checked={f.glow} onChange={(e) => set('glow', e.target.checked)} /> Glow shape</label>
+            </div>
+            {sel('size', 'Size', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large'], ['xl', 'Extra large']])}
+            {sel('pos', 'Position', [['bottom', 'Bottom'], ['middle', 'Middle'], ['top', 'Top']])}
+            {sel('side', 'Side', [['left', 'Left'], ['right', 'Right'], ['center', 'Center']])}
+            {sel('theme', 'Color', [['gold', 'Gold'], ['green', 'Green'], ['blue', 'Blue'], ['red', 'Red'], ['white', 'White']])}
+            {sel('style', 'Look', [['glass', 'Blur glass'], ['solid', 'Solid color']])}
+            {sel('anim', 'Animation', [['slide', 'Slide'], ['fade', 'Fade'], ['zoom', 'Zoom']])}
+            <div className="row">
+              <span className="sub">Blur {f.blur}</span>
+              <input type="range" min={0} max={40} value={f.blur} onChange={(e) => set('blur', Number(e.target.value))} />
+            </div>
+          </details>
+        </>
+      )}
+
+      {f.look === 'light' && (
+        <>
+          <div className="row"><input value={f.name} onChange={(e) => set('name', e.target.value)} placeholder="Name or program" /></div>
+          <div className="row"><input value={f.sub} onChange={(e) => set('sub', e.target.value)} placeholder="Small text below (optional)" /></div>
+          {fontSel}
+        </>
+      )}
+
+      {f.look === 'icon' && (
+        <>
+          <div className="row"><input value={f.name} onChange={(e) => set('name', e.target.value)} placeholder="Name" /></div>
+          {fontSel}
+        </>
+      )}
+
+      {f.look === 'words' && (
+        <>
+          <div className="row"><input value={f.name} onChange={(e) => set('name', e.target.value)} placeholder="Heading (required)" /></div>
+          {rows.map((r, i) => (
+            <div className="row" key={i} style={{ alignItems: 'center', flexWrap: 'nowrap' }}>
+              <input
+                value={r.t}
+                placeholder={`Line ${i + 1}`}
+                onChange={(e) => setRows(rows.map((x, k) => (k === i ? { ...x, t: e.target.value.replace(/\n/g, ' ') } : x)))}
+              />
+              <button
+                className="ghost"
+                onClick={() => setRows(rows.map((x, k) => (k === i ? { ...x, big: !x.big } : x)))}
+                style={r.big ? { background: '#2563eb', borderColor: '#2563eb', color: '#fff' } : undefined}
+              >
+                Big
+              </button>
+              <button className="ghost" onClick={() => setRows(rows.filter((_, k) => k !== i))}>✕</button>
+            </div>
+          ))}
+          <div className="row"><button className="ghost" onClick={() => setRows([...rows, { big: false, t: '' }])}>+ Add line</button></div>
+          <div className="row" style={{ alignItems: 'center' }}>
+            <span className="sub">Heading colour</span>
+            <input type="color" value={f.c1} onChange={(e) => set('c1', e.target.value)} />
+            <span className="sub">Text colour</span>
+            <input type="color" value={f.c2} onChange={(e) => set('c2', e.target.value)} />
+          </div>
+          {sel('size', 'Size', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large'], ['xl', 'Extra large']])}
+          {fontSel}
+        </>
+      )}
+
+      {f.look === 'code' && (
+        <>
+          <p className="hint">Paste your own HTML and CSS animation. Change its texts directly in the code.</p>
+          <div className="row"><input value={f.name} onChange={(e) => set('name', e.target.value)} placeholder="Name (shown on the button)" /></div>
+          <div className="row">
+            <textarea
+              rows={9}
+              value={f.code}
+              onChange={(e) => set('code', e.target.value)}
+              placeholder="<style>...</style><div>...</div>"
+              style={{ width: '100%', padding: 8, font: '12px monospace', boxSizing: 'border-box' }}
+            />
+          </div>
+        </>
+      )}
+
+      <div className="row" style={{ marginTop: 6 }}>
+        <button onClick={() => show(f)}>Show</button>
+        <button className="ghost" onClick={hide}>Hide</button>
+        <button className="ghost" onClick={addPre}>{ei !== null ? 'Update tag' : 'Save to list'}</button>
+        {l && l.on && <button className="ghost" onClick={update}>Update live</button>}
       </div>
-
-      {sel('size', 'Size', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large'], ['xl', 'Extra large']])}
-      {sel('pos', 'Position', [['bottom', 'Bottom'], ['middle', 'Middle'], ['top', 'Top']])}
-      {sel('side', 'Side', [['left', 'Left'], ['right', 'Right'], ['center', 'Center']])}
-      {sel('theme', 'Color', [['gold', 'Gold'], ['green', 'Green'], ['blue', 'Blue'], ['red', 'Red'], ['white', 'White']])}
-      {sel('style', 'Style', [['glass', 'Blur glass'], ['solid', 'Solid color']])}
-      {sel('anim', 'Animation', [['slide', 'Slide'], ['fade', 'Fade'], ['zoom', 'Zoom']])}
-      <label className="fld"><span>Custom code (optional). If filled, it replaces the design above</span><textarea rows={5} value={f.code} onChange={(e) => set('code', e.target.value)} placeholder="<style>...</style><div>...</div>" style={{ width: '100%', padding: 8, font: '12px monospace', boxSizing: 'border-box' }} /></label>
-      <CodeTexts code={f.code} onChange={(c) => set('code', c)} />
-
-      <div className="row">
-        <span className="sub">Blur {f.blur}</span>
-        <input type="range" min={0} max={40} value={f.blur} onChange={(e) => set('blur', Number(e.target.value))} />
-      </div>
-
       <div className="row">
         <span className="sub">Auto hide</span>
         <select value={secs} onChange={(e) => setSecs(Number(e.target.value))}>
@@ -117,20 +234,17 @@ export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch:
           <option value={20}>20 sec</option>
         </select>
       </div>
-
-      <div className="row">
-        <button onClick={() => show(f)}>Show</button>
-        <button className="ghost" onClick={update}>Update live</button>
-        <button className="ghost" onClick={hide}>Hide</button>
-        <button className="ghost" onClick={addPre}>{ei !== null ? "Update tag" : "Save to list"}</button>
-      </div>
-
       {l && l.on && <p className="sub">Showing: {l.name}</p>}
 
-      {list.map((p, i) => (
-        <div className="row" key={i}>
-          <button onClick={() => show({ ...DEF, ...p })}>{p.name}</button>
-          <button className="ghost" onClick={() => { setF({ ...DEF, ...p }); setEi(i); }}>Edit</button>
+      <h2>Saved ({all.length})</h2>
+      {all.length === 0 && <p className="sub">Nothing saved yet. Fill the form and tap Save to list.</p>}
+      {all.map((p, i) => (
+        <div className="row" key={i} style={{ alignItems: 'center' }}>
+          <button style={{ flex: 1, textAlign: 'left' }} onClick={() => show({ ...DEF, ...p, look: typeOf(p) })}>
+            {p.name}
+            <span style={{ marginLeft: 8, fontSize: 11, opacity: 0.7 }}>{TYPES.find((t) => t[0] === typeOf(p))?.[2]}</span>
+          </button>
+          <button className="ghost" onClick={() => { setF({ ...DEF, ...p, look: typeOf(p) }); setEi(i); }}>Edit</button>
           <button className="ghost" onClick={() => delPre(i)}>✕</button>
         </div>
       ))}
