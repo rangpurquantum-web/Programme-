@@ -149,3 +149,49 @@ body:has(.op) { background:#05070d; }
 .op button.ic.pushi { width:auto; padding:0 14px; background:#dc2626; border-color:#dc2626; color:#fff; font-size:.85rem; font-weight:700; }
 .op button.ic.pushi:active { transform:scale(.96); }
 /* ===== END PER-SLIDE PUSH BUTTON ===== */
+
+/* ===== OPERATOR UI V2 ===== */
+.op{padding-bottom:110px}
+.opbar{gap:10px}
+.opbar>div{min-width:0}
+.op h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.1rem}
+.op button.opgo{flex:none;min-height:40px;padding:6px 18px;border-radius:999px;background:#16213a;border:1px solid #2b3560;color:#e5e7eb;font-size:.85rem;font-weight:700}
+.op button.opgo.on{background:#dc2626;border-color:#dc2626;color:#fff}
+.op .card{background:linear-gradient(180deg,#121a31,#0e1426);border:1px solid #1f2848;border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.op .card>h2:first-child{margin-top:0}
+.op .card .opmon .player{box-shadow:none}
+.op .hint{color:#8da0c8;font-size:.85rem;margin:-4px 0 12px;line-height:1.45}
+.op .err{color:#f87171;font-size:.9rem;margin:8px 0}
+.op .fld{display:block;margin-bottom:14px}
+.op .fld>span{display:block;font-size:.8rem;font-weight:600;color:#9fb0d8;margin-bottom:6px}
+.op .fld>input,.op .fld>select,.op .fld>textarea{width:100%}
+.op .fld .row{margin-bottom:0}
+.op .qa{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 14px}
+.op button.qbtn{min-height:60px;border-radius:16px;font-size:.95rem;background:#161d36;border:1px solid #232c4d;color:#e5e7eb}
+.op button.qbtn:disabled{opacity:.4}
+.op button.qbtn.dark{background:#000;border-color:#3f4a73}
+.op button.qbtn.dark.on{background:#dc2626;border-color:#dc2626;color:#fff}
+.op button.bigtoggle{width:100%;min-height:64px;border-radius:18px;font-size:1.1rem;font-weight:800;background:linear-gradient(135deg,#16a34a,#15803d);box-shadow:0 8px 22px rgba(22,163,74,.3)}
+.op button.bigtoggle.on{background:linear-gradient(135deg,#ef4444,#dc2626);box-shadow:0 8px 22px rgba(220,38,38,.35)}
+.op .sechead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 10px}
+.op .sechead h2{margin:0}
+.op .sechead button{min-height:38px;padding:6px 16px;font-size:.85rem;border-radius:999px}
+.oprow .num{flex:none;width:34px;height:34px;border-radius:10px;background:#1b2240;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9rem;color:#9fb0d8}
+.oprow.pv .num{background:#f59e0b;color:#111}
+.oprow.lv .num{background:#dc2626;color:#fff}
+.oprow .t{display:flex;flex-direction:column;gap:4px}
+.oprow .t strong{font-size:1rem}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:.68rem;font-weight:700;padding:2px 9px;border-radius:999px;background:#1b2240;color:#9fb0d8;white-space:nowrap}
+.chip.live{background:#dc2626;color:#fff}
+.chip.cam{background:#7c3aed;color:#fff}
+.chip.warn{background:#78350f;color:#fcd34d}
+.op .help{margin:16px 0;background:#0e1426;border:1px solid #1f2640;border-radius:14px;padding:12px 14px;color:#9ca3af;font-size:.88rem;line-height:1.5}
+.op .help summary{cursor:pointer;color:#cbd5f5;font-weight:600}
+.op .help p{margin:10px 0 0}
+.op .seg{display:flex;gap:8px;flex-wrap:wrap}
+.op .seg button{flex:1}
+.op button.ghost.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.op .savebar{position:sticky;bottom:76px;z-index:10;display:flex;gap:8px;padding:10px;background:rgba(11,15,26,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid #1f2640;border-radius:18px;margin-top:6px}
+.op .savebar button{flex:1;min-height:50px;font-size:1rem}
+/* ===== END OPERATOR UI V2 ===== */

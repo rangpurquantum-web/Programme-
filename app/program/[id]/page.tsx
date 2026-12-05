@@ -10,7 +10,7 @@ import PdfImport from '@/components/PdfImport';
 import CameraPanel from '@/components/CameraPanel';
 
 type Item = { title: string; speaker?: string; text?: string; image?: string; audio?: string; video?: string; countdown?: number; duration?: number; show?: number; size?: string; font?: string; color?: string; auto?: boolean; camera?: boolean };
-type Ui = { cam?: number; blackout?: boolean; banner?: { text: string; on: boolean }; ticker?: { text: string; on: boolean } };
+type Ui = { cam?: number; blackout?: boolean; blank?: boolean; banner?: { text: string; on: boolean }; ticker?: { text: string; on: boolean } };
 type P = { _id: string; title: string; items: Item[]; startAt: string | null; background: string; shownAt: string | null; serverNow: string; currentIndex: number; isLive: boolean; ui?: Ui };
 type Tab = 'slides' | 'add' | 'look' | 'live' | 'camera';
 type MediaKey = 'image' | 'audio' | 'video';
@@ -375,6 +375,31 @@ export default function Control({ params }: { params: { id: string } }) {
     </div>
   );
 
+  const chipsOf = (it: Item, live: boolean) => {
+    const c: { t: string; k?: string }[] = [];
+    if (live) c.push({ t: 'LIVE', k: 'live' });
+    if (it.camera) c.push({ t: 'Camera', k: 'cam' });
+    if (it.text) c.push({ t: 'Text' });
+    if (it.image) c.push({ t: 'Image' });
+    if (it.audio) c.push({ t: 'Audio' });
+    if (it.video) c.push({ t: 'Video' });
+    if (it.countdown) c.push({ t: `Break ${Math.round(it.countdown / 60)} min` });
+    if (!it.countdown && (it.audio || it.video)) c.push(it.duration ? { t: mmss(it.duration) } : { t: 'Length unknown', k: 'warn' });
+    if (!it.countdown && it.show) c.push({ t: `${it.show}s` });
+    return c;
+  };
+
+  const goLive = () => {
+    if (p.isLive && !confirm('Stop the live broadcast?')) return;
+    save({ isLive: !p.isLive });
+  };
+
+  const copy = (text: string) => {
+    navigator.clipboard?.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
   return (
     <main className="op">
       <div className="opbar">
@@ -382,105 +407,142 @@ export default function Control({ params }: { params: { id: string } }) {
           <Link href="/" style={{ color: '#9ca3af' }}>← All programs</Link>
           <h1>{p.title}</h1>
         </div>
-        <span className={`opbadge ${p.isLive ? 'on' : ''}`}>{p.isLive ? 'ON AIR' : 'OFF AIR'}</span>
+        <button className={`opgo ${p.isLive ? 'on' : ''}`} onClick={goLive}>{p.isLive ? '● ON AIR' : 'Go live'}</button>
       </div>
       {note && <p className="sub" style={{ color: 'var(--live)' }}>{note}</p>}
 
       {tab === 'slides' && (
         <>
-          <div className="opmons">
+          <div className="card">
+            <div className="opmons">
+              {prevCam > 0 ? (
+                <div className="opmon pv">
+                  <div className="oplabel">PREVIEW · CAM {prevCam}</div>
+                  <div className="player mon">
+                    <CameraView cam={prevCam} sound={false} />
+                  </div>
+                </div>
+              ) : (
+                <Mon label="PREVIEW" tone="pv" src={`/live/${p._id}?mon=1&slide=${si}`} />
+              )}
+            </div>
+            <div className="camsrc">
+              {[1, 2, 3].map((n) => (
+                <button
+                  key={n}
+                  className={'camb ' + (prevCam === n ? 'sel' : '') + ' ' + (ui.cam === n ? 'onair' : '')}
+                  onClick={() => setPrevCam(prevCam === n ? 0 : n)}
+                >
+                  Cam {n}{ui.cam === n ? ' ●' : ''}
+                </button>
+              ))}
+            </div>
             {prevCam > 0 ? (
-            <div className="opmon pv">
-              <div className="oplabel">PREVIEW · CAM {prevCam}</div>
-              <div className="player mon">
-                <CameraView cam={prevCam} sound={false} />
+              <button className="oppush" onClick={() => save({ ui: { cam: prevCam, blank: false } })}>Push Camera {prevCam} to live ▸</button>
+            ) : (
+              <button className="oppush" disabled={!prev} onClick={() => save({ currentIndex: si, ui: { cam: 0, blank: false } })}>Push to live ▸</button>
+            )}
+            {!!ui.cam && (
+              <button className="ghost" style={{ width: '100%' }} onClick={() => save({ ui: { cam: 0, blank: false } })}>
+                Camera {ui.cam} is live · Back to slides
+              </button>
+            )}
+          </div>
+
+          <div className="qa">
+            <button className="qbtn" disabled={liveIdx >= last} onClick={() => { save({ currentIndex: liveIdx + 1, ui: { cam: 0, blank: false } }); setSel(liveIdx + 1); }}>Push next ▸▸</button>
+            <button className={`qbtn dark ${ui.blackout ? 'on' : ''}`} onClick={() => save({ ui: { blackout: !ui.blackout } })}>{ui.blackout ? 'Blackout ON' : 'Blackout'}</button>
+          </div>
+
+          <div className="sechead">
+            <h2>Slides ({p.items.length})</h2>
+            <button onClick={() => { setEditing(null); setF(empty); setTab('add'); }}>+ Add slide</button>
+          </div>
+          {p.items.length === 0 && <div className="empty">No slides yet. Tap Add slide.</div>}
+          {p.items.map((it, i) => {
+            const isLive = i === liveIdx && p.isLive;
+            return (
+              <div className={`oprow ${i === si ? 'pv' : ''} ${isLive ? 'lv' : ''} ${it.camera ? 'cam' : ''}`} key={i}>
+                <span className="num">{i + 1}</span>
+                <button className="t" onClick={() => { setSel(i); setPrevCam(0); }}>
+                  <strong>{it.title}</strong>
+                  <span className="chips">
+                    {chipsOf(it, isLive).map((c, k) => (
+                      <span key={k} className={`chip ${c.k || ''}`}>{c.t}</span>
+                    ))}
+                  </span>
+                </button>
+                <button className="ic pushi" onClick={() => { setSel(i); setPrevCam(0); save({ currentIndex: i, ui: { cam: 0, blank: false } }); }} aria-label="Push slide to live">Push</button>
+                <button className="ghost ic" onClick={() => startEdit(i)} aria-label="Edit slide"><Ic d={D.edit} /></button>
+                <button className="ghost ic" onClick={() => remove(i)} aria-label="Delete slide"><Ic d={D.del} /></button>
               </div>
-            </div>
-          ) : (
-            <Mon label="PREVIEW" tone="pv" src={`/live/${p._id}?mon=1&slide=${si}`} />
-          )}
-          </div>
-          <div className="camsrc">
-            {[1, 2, 3].map((n) => (
-              <button
-                key={n}
-                className={"camb " + (prevCam === n ? "sel" : "") + " " + (ui.cam === n ? "onair" : "")}
-                onClick={() => setPrevCam(prevCam === n ? 0 : n)}
-              >
-                Cam {n}{ui.cam === n ? " ●" : ""}
-              </button>
-            ))}
-          </div>
-          {prevCam > 0 ? (
-            <button className="oppush" onClick={() => save({ ui: { cam: prevCam } })}>Push Camera {prevCam} to live ▸</button>
-          ) : (
-            <button className="oppush" disabled={!prev} onClick={() => save({ currentIndex: si, ui: { cam: 0 } })}>Push to live ▸</button>
-          )}
-          {!!ui.cam && (
-            <button className="ghost" style={{ width: "100%", marginBottom: 8 }} onClick={() => save({ ui: { cam: 0 } })}>
-              Camera {ui.cam} is live · Back to slides
-            </button>
-          )}
-          <div className="row">
-            <button className="ghost" style={{ flex: 1 }} disabled={liveIdx >= last} onClick={() => { save({ currentIndex: liveIdx + 1, ui: { cam: 0 } }); setSel(liveIdx + 1); }}>Push next ▸▸</button>
-            <button className={`dark ${ui.blackout ? 'on' : ''}`} style={{ flex: 1 }} onClick={() => save({ ui: { blackout: !ui.blackout } })}>{ui.blackout ? 'Blackout ON' : 'Blackout'}</button>
-          </div>
-          {p.items.length === 0 && <div className="empty">No slides yet. Open the Add tab.</div>}
-          {p.items.map((it, i) => (
-            <div className={`oprow ${i === si ? 'pv' : ''} ${i === liveIdx && p.isLive ? 'lv' : ''} ${it.camera ? 'cam' : ''}`} key={i}>
-              <button className="t" onClick={() => { setSel(i); setPrevCam(0); }}>
-                <strong>{i + 1}. {it.title}</strong>
-                <small>{[i === liveIdx && p.isLive && 'LIVE', it.camera && 'Live Camera', it.text && 'Text', it.image && 'Image', it.audio && 'Audio', it.video && 'Video', it.countdown && `Break ${Math.round(it.countdown / 60)} min`, !it.countdown && (it.audio || it.video) && (it.duration ? `Length ${mmss(it.duration)}` : 'Length unknown'), !it.countdown && it.show && `Shows ${it.show} sec`].filter(Boolean).join(' · ') || ' '}</small>
-              </button>
-              <button className="ic pushi" onClick={() => { setSel(i); setPrevCam(0); save({ currentIndex: i, ui: { cam: 0 } }); }} aria-label="Push slide to live">Push</button>
-              <button className="ghost ic" onClick={() => startEdit(i)} aria-label="Edit slide"><Ic d={D.edit} /></button>
-              <button className="ghost ic" onClick={() => remove(i)} aria-label="Delete slide"><Ic d={D.del} /></button>
-            </div>
-          ))}
-          <p className="sub">A slide moves to the next one by itself when its audio, video, break or "show for" time ends. A slide with none of these stays until you push another. After the last slide only the background stays. "Length unknown" slides cannot do this: open Edit and press Save changes to read the length again.</p>
+            );
+          })}
+          <details className="help">
+            <summary>How slides move on by themselves</summary>
+            <p>A slide moves to the next one by itself when its audio, video, break or &quot;show for&quot; time ends. A slide with none of these stays until you push another. After the last slide only the background stays.</p>
+            <p>Slides tagged &quot;Length unknown&quot; cannot do this: open Edit and press Save changes to read the length again.</p>
+          </details>
         </>
       )}
 
       {tab === 'add' && (
         <>
-          <h2>{editing !== null ? `Edit slide ${editing + 1}` : 'Add a slide'}</h2>
-          <div className="row"><input value={f.title} onChange={(e) => set('title', e.target.value)} placeholder="Slide name (for your list)" /></div>
-          <div className="row"><input value={f.text} onChange={(e) => set('text', e.target.value)} placeholder="Text on the slide" /></div>
-          <div className="row"><input value={f.speaker} onChange={(e) => set('speaker', e.target.value)} placeholder="Speaker name (optional)" /></div>
-          {mediaRow('image', 'Image link (optional)')}
-          {mediaRow('audio', 'Audio link (optional)')}
-          {mediaRow('video', 'Video link (optional)')}
-          {upErr && <p style={{ color: 'var(--live)' }}>{upErr}</p>}
-          <MediaLibrary
-            slides={p.items}
-            onUse={(m) => {
-              if (m.kind === 'pdf') save({ items: [...p.items, ...pdfSlides(m.url, m.pages || 1, m.name)] });
-              else set(m.kind, m.url);
-            }}
-          />
-          <PdfImport onDone={(s) => save({ items: [...p.items, ...s] })} />
-          <div className="row"><input type="number" min="0" step="0.5" value={f.countdown} onChange={(e) => set('countdown', e.target.value)} placeholder="Break countdown in minutes (optional)" /></div>
-          <div className="row"><input type="number" min="0" step="1" value={f.show} onChange={(e) => set('show', e.target.value)} placeholder="Show for how many seconds (optional)" /></div>
-          <div className="row">
-            <select value={f.size} onChange={(e) => set('size', e.target.value)}>
-              <option value="">Text size: Medium</option>
-              <option value="sm">Text size: Small</option>
-              <option value="lg">Text size: Large</option>
-              <option value="xl">Text size: Extra large</option>
-            </select>
-            <select value={f.font} onChange={(e) => set('font', e.target.value)}>
-              <option value="">Font: Default</option>
-              <option value="bn">Font: Bangla sans</option>
-              <option value="bnserif">Font: Bangla serif</option>
-              <option value="ar">Font: Arabic</option>
-            </select>
+          <div className="sechead"><h2>{editing !== null ? `Edit slide ${editing + 1}` : 'New slide'}</h2></div>
+
+          <div className="card">
+            <h2>Basics</h2>
+            <label className="fld"><span>Slide name (for your list)</span><input value={f.title} onChange={(e) => set('title', e.target.value)} placeholder="e.g. Welcome" /></label>
+            <label className="fld"><span>Text on the slide</span><input value={f.text} onChange={(e) => set('text', e.target.value)} placeholder="What viewers read" /></label>
+            <label className="fld"><span>Speaker name (optional)</span><input value={f.speaker} onChange={(e) => set('speaker', e.target.value)} placeholder="Shown on image or video slides" /></label>
           </div>
-          <div className="row" style={{ alignItems: 'center' }}>
-            <span className="sub" style={{ margin: 0 }}>Text colour</span>
-            <input type="color" value={f.color || '#ffffff'} onChange={(e) => set('color', e.target.value)} />
-            {f.color && <button className="ghost" onClick={() => set('color', '')}>Reset</button>}
+
+          <div className="card">
+            <h2>Media</h2>
+            <div className="fld"><span>Image</span>{mediaRow('image', 'Paste a link or upload')}</div>
+            <div className="fld"><span>Audio</span>{mediaRow('audio', 'Paste a link or upload')}</div>
+            <div className="fld"><span>Video</span>{mediaRow('video', 'Paste a link or upload')}</div>
+            {upErr && <p className="err">{upErr}</p>}
+            <MediaLibrary
+              slides={p.items}
+              onUse={(m) => {
+                if (m.kind === 'pdf') save({ items: [...p.items, ...pdfSlides(m.url, m.pages || 1, m.name)] });
+                else set(m.kind, m.url);
+              }}
+            />
+            <PdfImport onDone={(s) => save({ items: [...p.items, ...s] })} />
           </div>
-          <div className="row">
+
+          <div className="card">
+            <h2>Timing</h2>
+            <label className="fld"><span>Break countdown (minutes)</span><input type="number" min="0" step="0.5" value={f.countdown} onChange={(e) => set('countdown', e.target.value)} placeholder="Leave empty if not a break" /></label>
+            <label className="fld"><span>Show for (seconds)</span><input type="number" min="0" step="1" value={f.show} onChange={(e) => set('show', e.target.value)} placeholder="Leave empty to stay until you push another" /></label>
+          </div>
+
+          <div className="card">
+            <h2>Text style</h2>
+            <div className="row">
+              <select value={f.size} onChange={(e) => set('size', e.target.value)}>
+                <option value="">Size: Medium</option>
+                <option value="sm">Size: Small</option>
+                <option value="lg">Size: Large</option>
+                <option value="xl">Size: Extra large</option>
+              </select>
+              <select value={f.font} onChange={(e) => set('font', e.target.value)}>
+                <option value="">Font: Default</option>
+                <option value="bn">Font: Bangla sans</option>
+                <option value="bnserif">Font: Bangla serif</option>
+                <option value="ar">Font: Arabic</option>
+              </select>
+            </div>
+            <div className="row" style={{ alignItems: 'center', marginBottom: 0 }}>
+              <span className="sub" style={{ margin: 0 }}>Text colour</span>
+              <input type="color" value={f.color || '#ffffff'} onChange={(e) => set('color', e.target.value)} />
+              {f.color && <button className="ghost" onClick={() => set('color', '')}>Reset</button>}
+            </div>
+          </div>
+
+          <div className="savebar">
             <button onClick={submit} disabled={!!up || busy}>{up ? 'Uploading…' : busy ? 'Reading length…' : editing !== null ? 'Save changes' : 'Add slide'}</button>
             {editing !== null && <button className="ghost" onClick={() => { setEditing(null); setF(empty); setTab('slides'); }}>Cancel</button>}
           </div>
@@ -489,71 +551,92 @@ export default function Control({ params }: { params: { id: string } }) {
 
       {tab === 'look' && (
         <>
-          <h2>Start time</h2>
-          <div className="row">
-            <input type="datetime-local" value={toLocal(p.startAt)} onChange={(e) => save({ startAt: e.target.value ? new Date(e.target.value).toISOString() : null })} />
+          <div className="card">
+            <h2>Start time</h2>
+            <p className="hint">Viewers see a countdown until this time.</p>
+            <div className="row" style={{ marginBottom: 0 }}>
+              <input type="datetime-local" value={toLocal(p.startAt)} onChange={(e) => save({ startAt: e.target.value ? new Date(e.target.value).toISOString() : null })} />
+            </div>
           </div>
-          <h2>Background</h2>
-          <div className="row">
-            <button className="ghost" onClick={() => save({ background: '' })}>Plain</button>
-            <button className="ghost" onClick={() => save({ background: 'night' })}>Night sky</button>
+
+          <div className="card">
+            <h2>Background</h2>
+            <div className="seg">
+              <button className={`ghost ${bgNow === '' ? 'on' : ''}`} onClick={() => save({ background: '' })}>Plain</button>
+              <button className={`ghost ${bgNow === 'night' ? 'on' : ''}`} onClick={() => save({ background: 'night' })}>Night sky</button>
+            </div>
+            <div className="row" style={{ marginTop: 12 }}>
+              <input value={bg} onChange={(e) => setBg(e.target.value)} placeholder="Image link (e.g. /sky.jpg)" />
+              <button onClick={() => { if (bg.trim()) { save({ background: bg.trim() }); setBg(''); } }}>Use image</button>
+            </div>
+            <p className="hint" style={{ marginBottom: 0 }}>Now: {bgNow === 'night' ? 'Night sky' : bgNow.startsWith('code:') ? 'Custom code' : bgNow || 'Plain'}</p>
           </div>
-          <div className="row">
-            <input value={bg} onChange={(e) => setBg(e.target.value)} placeholder="Image link (e.g. /sky.jpg)" />
-            <button onClick={() => { if (bg.trim()) { save({ background: bg.trim() }); setBg(''); } }}>Use image</button>
+
+          <div className="card">
+            <h2>Custom code background</h2>
+            <p className="hint">Paste HTML, CSS or JavaScript. It runs behind your text slides.</p>
+            <div className="row"><textarea value={code} onChange={(e) => setCode(e.target.value)} placeholder="<style>...</style>" rows={6} /></div>
+            <button onClick={() => { if (code.trim()) { save({ background: 'code:' + code }); setCode(''); } }}>Use code</button>
           </div>
-          <p className="sub">Now: {bgNow === 'night' ? 'Night sky' : bgNow.startsWith('code:') ? 'Custom code' : bgNow || 'Plain'}</p>
-          <h2>Custom code background</h2>
-          <p className="sub">Paste HTML, CSS or JavaScript. It runs behind your slides.</p>
-          <div className="row"><textarea value={code} onChange={(e) => setCode(e.target.value)} placeholder="<style>...</style>" rows={8} /></div>
-          <div className="row"><button onClick={() => { if (code.trim()) { save({ background: 'code:' + code }); setCode(''); } }}>Use code</button></div>
         </>
       )}
 
       {tab === 'live' && (
         <>
-          <h2>Broadcast</h2>
-          <div className="row">
-            <button className={p.isLive ? 'ghost' : ''} style={{ flex: 1, padding: 16 }} onClick={() => save({ isLive: !p.isLive })}>{p.isLive ? 'Stop live' : 'Go live'}</button>
-          </div>
-          <div className="row">
-            <button className={`dark ${ui.blackout ? 'on' : ''}`} style={{ flex: 1, padding: 14 }} onClick={() => save({ ui: { blackout: !ui.blackout } })}>{ui.blackout ? 'Blackout is ON. Tap to show the screen' : 'Blackout (black screen, no sound)'}</button>
+          <div className="card">
+            <h2>Broadcast</h2>
+            <button className={`bigtoggle ${p.isLive ? 'on' : ''}`} onClick={goLive}>{p.isLive ? '● ON AIR · tap to stop' : 'Go live'}</button>
+            <div className="qa" style={{ marginBottom: 0 }}>
+              <button className={`qbtn dark ${ui.blackout ? 'on' : ''}`} onClick={() => save({ ui: { blackout: !ui.blackout } })}>{ui.blackout ? 'Blackout ON' : 'Blackout'}</button>
+              <button className="qbtn" onClick={() => window.open(window.location.pathname.replace('/program/', '/control/'), '_blank')}>Open controller ▸</button>
+            </div>
           </div>
 
-          <button style={{ width: "100%", padding: 16, marginBottom: 12 }} onClick={() => window.open(window.location.pathname.replace("/program/", "/control/"), "_blank")}>Open Controller ▸</button>
-          <h2>Announcement bar</h2>
-          <p className="sub">Appears at once over any slide.</p>
-          <div className="row"><input value={bn} onChange={(e) => setBn(e.target.value)} placeholder={ui.banner?.text || 'Type the announcement'} /></div>
-          <div className="row">
-            <button onClick={() => { const t = bn.trim() || ui.banner?.text || ''; if (t) { save({ ui: { banner: { text: t, on: true } } }); setBn(''); } }}>Show</button>
-            <button className="ghost" onClick={() => save({ ui: { banner: { text: ui.banner?.text || '', on: false } } })}>Hide</button>
+          <div className="card">
+            <h2>Announcement bar</h2>
+            <p className="hint">Appears at once over any slide.</p>
+            <div className="row"><input value={bn} onChange={(e) => setBn(e.target.value)} placeholder={ui.banner?.text || 'Type the announcement'} /></div>
+            <div className="row" style={{ marginBottom: 0 }}>
+              <button onClick={() => { const t = bn.trim() || ui.banner?.text || ''; if (t) { save({ ui: { banner: { text: t, on: true } } }); setBn(''); } }}>Show</button>
+              <button className="ghost" onClick={() => save({ ui: { banner: { text: ui.banner?.text || '', on: false } } })}>Hide</button>
+            </div>
+            {ui.banner?.on && <p className="hint" style={{ margin: '10px 0 0' }}>Showing: {ui.banner.text}</p>}
           </div>
-          {ui.banner?.on && <p className="sub">Showing: {ui.banner.text}</p>}
-          <LowerThirdControl ui={ui} save={save} />
 
-          <h2>Scrolling text</h2>
-          <p className="sub">Moves along the bottom of the screen.</p>
-          <div className="row"><input value={tk} onChange={(e) => setTk(e.target.value)} placeholder={ui.ticker?.text || 'Type the scrolling text'} /></div>
-          <div className="row">
-            <button onClick={() => { const t = tk.trim() || ui.ticker?.text || ''; if (t) { save({ ui: { ticker: { text: t, on: true } } }); setTk(''); } }}>Show</button>
-            <button className="ghost" onClick={() => save({ ui: { ticker: { text: ui.ticker?.text || '', on: false } } })}>Hide</button>
+          <div className="card">
+            <LowerThirdControl ui={ui} save={save} />
           </div>
-          {ui.ticker?.on && <p className="sub">Showing: {ui.ticker.text}</p>}
 
-          <h2>Main screen</h2>
-          <p className="sub">Open this on the device that plays the program. It plays the break alert sound. Tap ▶ once there.</p>
-          <div className="row"><Link className="btn" href={`/live/${p._id}?host=1`} target="_blank">Open main screen</Link></div>
-          <h2>Viewer link</h2>
-          <p className="sub" style={{ wordBreak: 'break-all' }}>{url}</p>
-          <div className="row">
-            <button className="ghost" onClick={() => { navigator.clipboard?.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); }}>{copied ? 'Copied' : 'Copy link'}</button>
+          <div className="card">
+            <h2>Scrolling text</h2>
+            <p className="hint">Moves along the bottom of the screen.</p>
+            <div className="row"><input value={tk} onChange={(e) => setTk(e.target.value)} placeholder={ui.ticker?.text || 'Type the scrolling text'} /></div>
+            <div className="row" style={{ marginBottom: 0 }}>
+              <button onClick={() => { const t = tk.trim() || ui.ticker?.text || ''; if (t) { save({ ui: { ticker: { text: t, on: true } } }); setTk(''); } }}>Show</button>
+              <button className="ghost" onClick={() => save({ ui: { ticker: { text: ui.ticker?.text || '', on: false } } })}>Hide</button>
+            </div>
+            {ui.ticker?.on && <p className="hint" style={{ margin: '10px 0 0' }}>Showing: {ui.ticker.text}</p>}
+          </div>
+
+          <div className="card">
+            <h2>Screens and links</h2>
+            <p className="hint">Open the main screen on the device that plays the program. It plays the break alert sound. Tap ▶ once there.</p>
+            <div className="row"><Link className="btn" href={`/live/${p._id}?host=1`} target="_blank">Open main screen</Link></div>
+            <label className="fld"><span>Viewer link</span><input readOnly value={url} onFocus={(e) => e.currentTarget.select()} /></label>
+            <label className="fld"><span>Clean output link (for streaming)</span><input readOnly value={`${url}?out=1`} onFocus={(e) => e.currentTarget.select()} /></label>
+            <div className="row" style={{ marginBottom: 0 }}>
+              <button className="ghost" onClick={() => copy(url)}>{copied ? 'Copied ✓' : 'Copy viewer link'}</button>
+              <button className="ghost" onClick={() => copy(`${url}?out=1`)}>{copied ? 'Copied ✓' : 'Copy output link'}</button>
+            </div>
           </div>
         </>
       )}
 
       <div style={{ display: tab === 'camera' ? 'block' : 'none' }}>
-        <h2>Live Camera</h2>
-        <CameraPanel />
+        <div className="card">
+          <h2>Live Camera</h2>
+          <CameraPanel />
+        </div>
       </div>
 
       <nav className="opnav">
