@@ -586,7 +586,6 @@ export default function Control({ params }: { params: { id: string } }) {
 
       {tab === 'tags' && (
         <>
-          <p className="hint">Make name tags that show over the live screen. Saved tags appear as buttons in the Controller.</p>
           <div className="card">
             <LowerThirdControl ui={ui} save={save} />
           </div>

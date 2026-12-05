@@ -29,7 +29,6 @@ export default function AudioControl({ ui, save, items }: { ui: any; save: (p: a
   return (
     <>
       <h2>Audio list</h2>
-      <p className="hint">Audio added here appears as buttons in the Controller (Audio tab) with play, pause, seek and volume.</p>
       <div className="row"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name (shown on the button)" /></div>
       <div className="row"><input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Audio link (or pick from the library below)" /></div>
       <MediaLibrary
