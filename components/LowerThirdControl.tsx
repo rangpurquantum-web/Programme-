@@ -24,6 +24,7 @@ export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch:
   });
   const [secs, setSecs] = useState(8);
   const timer = useRef<any>(null);
+  const [ei, setEi] = useState<number | null>(null);
 
   const set = (k: keyof Cfg, v: any) => setF((o) => ({ ...o, [k]: v }));
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -50,10 +51,11 @@ export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch:
 
   function addPre() {
     if (!f.name.trim()) return;
-    save({ ui: { lowerList: [...list, clean(f)] } });
+    if (ei !== null && list[ei]) { save({ ui: { lowerList: list.map((x, k) => (k === ei ? clean(f) : x)) } }); setEi(null); } else { save({ ui: { lowerList: [...list, clean(f)] } }); }
   }
 
   function delPre(i: number) {
+    setEi(null);
     save({ ui: { lowerList: list.filter((_, k) => k !== i) } });
   }
 
@@ -117,7 +119,7 @@ export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch:
         <button onClick={() => show(f)}>Show</button>
         <button className="ghost" onClick={update}>Update live</button>
         <button className="ghost" onClick={hide}>Hide</button>
-        <button className="ghost" onClick={addPre}>Save to list</button>
+        <button className="ghost" onClick={addPre}>{ei !== null ? "Update tag" : "Save to list"}</button>
       </div>
 
       {l && l.on && <p className="sub">Showing: {l.name}</p>}
@@ -125,7 +127,7 @@ export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch:
       {list.map((p, i) => (
         <div className="row" key={i}>
           <button onClick={() => show({ ...DEF, ...p })}>{p.name}</button>
-          <button className="ghost" onClick={() => setF({ ...DEF, ...p })}>Edit</button>
+          <button className="ghost" onClick={() => { setF({ ...DEF, ...p }); setEi(i); }}>Edit</button>
           <button className="ghost" onClick={() => delPre(i)}>✕</button>
         </div>
       ))}
