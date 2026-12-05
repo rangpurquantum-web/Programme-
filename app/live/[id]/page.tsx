@@ -725,7 +725,7 @@ export default function Live({ params }: { params: { id: string } }) {
 
         {(!mon || out) && <LowerThird l={(ui as any).lower} />}
         <AudioPlayer a={(ui as any).audio} skew={slide !== null ? 0 : skew} on={sound && !silent} />
-        <VideoPlayer v={(ui as any).video} skew={slide !== null ? 0 : skew} on={sound && !silent} onActive={setOvl} fsBtn={!mon} />
+        <VideoPlayer v={(ui as any).video} skew={slide !== null ? 0 : skew} on={sound && !silent} onActive={setOvl}  />
         {/* BANNER */}
 
         {banner && banner.on && banner.text && (
@@ -851,6 +851,12 @@ export default function Live({ params }: { params: { id: string } }) {
 
       </div>
 
+
+      {!mon && ovl && (
+        <button onClick={fullscreen} style={{ display: "block", margin: "12px auto 0", padding: "12px 24px", background: "#1b2340", color: "#fff", border: "1px solid rgba(255,255,255,.3)", borderRadius: 10, fontSize: 16, cursor: "pointer" }}>
+          ⛶ Full screen
+        </button>
+      )}
 
       {/* PROGRAM TITLE */}
 
