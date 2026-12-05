@@ -54,7 +54,7 @@ export default function VideoPlayer({ v, skew, on, onActive }: { v?: V | null; s
         playsInline
         muted
         onContextMenu={(e) => e.preventDefault()}
-        style={{ width: '100%', height: '100%', objectFit: 'contain', border: 0 }}
+        style={{ width: '100%', height: '100%', objectFit: 'cover', border: 0 }}
       />
     </div>
   );
