@@ -6,14 +6,14 @@ type Cfg = {
   name: string; sub: string; details: string; showDetails: boolean;
   size: string; pos: string; side: string; theme: string;
   style: string; anim: string; blur: number; glow: boolean;
-  code: string; look: string; font: string; c1: string; c2: string;
+  code: string; look: string; font: string; fontUrl: string; c1: string; c2: string;
 };
 
 const DEF: Cfg = {
   name: '', sub: '', details: '', showDetails: true,
   size: 'l', pos: 'bottom', side: 'left', theme: 'gold',
   style: 'glass', anim: 'slide', blur: 22, glow: true,
-  code: '', look: 'classic', font: 'default', c1: '#C58B18', c2: '#222222',
+  code: '', look: 'classic', font: 'default', fontUrl: '', c1: '#C58B18', c2: '#222222',
 };
 
 const FORM_TYPES: [string, string][] = [
