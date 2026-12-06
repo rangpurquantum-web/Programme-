@@ -77,7 +77,7 @@ function B(props: {
   );
 }
 
-const LOOPS: (number[] | null)[] = [[15, 2.5], [30, 2.5], [60, 2.5]];
+const LOOPS: (number[] | null)[] = [[5, 2.5], [15, 2.5], [30, 2.5], [60, 2.5]];
 
 export default function Control({ params }: { params: { id: string } }) {
   const [p, setP] = useState<P | null>(null);
@@ -86,7 +86,7 @@ export default function Control({ params }: { params: { id: string } }) {
   const [tab, setTab] = useState<Tab>('main');
   const [skew, setSkew] = useState(0);
   const timer = useRef<any>(null);
-  const [loopI, setLoopI] = useState(1);
+  const [loopI, setLoopI] = useState(2);
   const loopT = useRef<any>(null);
   const loopTag = useRef(-1);
   useEffect(() => () => clearTimeout(loopT.current), []);
