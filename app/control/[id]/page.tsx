@@ -158,6 +158,16 @@ export default function Control({ params }: { params: { id: string } }) {
     }
   }
 
+  function tapLoop(i: number) {
+    clearTimeout(timer.current);
+    if (loopTag.current === i) {
+      hideTag();
+      return;
+    }
+    clearTimeout(loopT.current);
+    runLoop(list[i], i);
+  }
+
   function hideTag() {
     clearTimeout(timer.current);
     if (lower) patch({ ui: { lower: { ...lower, on: false } } });

@@ -53,14 +53,14 @@ export default function ControlVideo({ ui, patch, skew }: { ui: any; patch: (b: 
     patch({ ui: { video: { ...a, off: pos, at: srv(), ...p } } });
   };
 
-  async function start(it: Item) {
+  async function start(it: Item, loop = false) {
     if (busy) return;
     setBusy(true);
     const dur = await probe(it.url);
     setBusy(false);
     patch({
       ui: {
-        video: { url: it.url, name: it.name, dur: Math.ceil(dur), playing: true, off: 0, at: srv(), vol: has ? vol : 1, n: Date.now() },
+        video: { url: it.url, name: it.name, dur: Math.ceil(dur), playing: true, off: 0, at: srv(), vol: has ? vol : 1, n: Date.now(), loop },
       },
     });
   }
@@ -118,9 +118,11 @@ export default function ControlVideo({ ui, patch, skew }: { ui: any; patch: (b: 
       {list.length === 0 && <p className="note">No video yet. In the operator page open the Audio tab and add a video to the list.</p>}
       <div className="g1">
         {list.map((it, i) => (
-          <button key={i} className={`b s ${has && a.url === it.url ? 'on' : ''}`} onClick={() => start(it)}>
+          <div key={i} style={{ display: "flex", gap: 6 }}><button style={{ flex: 1 }} className={`b s ${has && a.url === it.url ? 'on' : ''}`} onClick={() => start(it)}>
             {busy ? '…' : it.name}
           </button>
+          <button style={{ flex: "0 0 64px" }} className={`b s ${has && a.url === it.url && a.loop ? "on" : ""}`} onClick={() => start(it, true)}>🔁</button>
+          </div>
         ))}
       </div>
     </>
