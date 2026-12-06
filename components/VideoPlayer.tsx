@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 
-export type V = { url: string; name?: string; dur?: number; playing: boolean; off: number; at: number; vol: number; n: number };
+export type V = { url: string; name?: string; dur?: number; playing: boolean; off: number; at: number; vol: number; n: number; loop?: boolean };
 
 export default function VideoPlayer({ v, skew, on, onActive, fsBtn }: { v?: V | null; skew: number; on: boolean; onActive?: (b: boolean) => void; fsBtn?: boolean }) {
   const el = useRef<HTMLVideoElement>(null);
@@ -27,7 +27,8 @@ export default function VideoPlayer({ v, skew, on, onActive, fsBtn }: { v?: V | 
       return;
     }
     const tick = () => {
-      const want = v.playing ? v.off + (Date.now() + skew - v.at) / 1000 : v.off;
+      const raw = v.playing ? v.off + (Date.now() + skew - v.at) / 1000 : v.off;
+      const want = v.loop && v.dur ? raw % v.dur : raw;
       const over = !!(v.dur && want >= v.dur);
       e.muted = !on;
       e.volume = Math.max(0, Math.min(1, typeof v.vol === 'number' ? v.vol : 1));

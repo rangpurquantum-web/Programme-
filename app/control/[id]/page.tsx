@@ -77,6 +77,8 @@ function B(props: {
   );
 }
 
+const LOOPS: (number[] | null)[] = [[15, 2.5], [30, 2.5], [60, 2.5]];
+
 export default function Control({ params }: { params: { id: string } }) {
   const [p, setP] = useState<P | null>(null);
   const [err, setErr] = useState('');
@@ -84,6 +86,10 @@ export default function Control({ params }: { params: { id: string } }) {
   const [tab, setTab] = useState<Tab>('main');
   const [skew, setSkew] = useState(0);
   const timer = useRef<any>(null);
+  const [loopI, setLoopI] = useState(1);
+  const loopT = useRef<any>(null);
+  const loopTag = useRef(-1);
+  useEffect(() => () => clearTimeout(loopT.current), []);
 
   const load = useCallback(async () => {
     try {
@@ -147,6 +153,13 @@ export default function Control({ params }: { params: { id: string } }) {
   function tapTag(i: number) {
     clearTimeout(timer.current);
     const x = list[i];
+    if (loopTag.current === i) {
+      clearTimeout(loopT.current);
+      loopTag.current = -1;
+      patch({ ui: { lower: { ...lower, on: false } } });
+      return;
+    }
+    clearTimeout(loopT.current);
     if (activeTag === i) {
       patch({ ui: { lower: { ...lower, on: false } } });
       return;
@@ -156,6 +169,20 @@ export default function Control({ params }: { params: { id: string } }) {
     if (auto > 0) {
       timer.current = setTimeout(() => patch({ ui: { lower: { ...x, on: false, n } } }), auto * 1000);
     }
+  }
+
+  function runLoop(x: any, i: number) {
+    const [s, h] = LOOPS[loopI] as number[];
+    loopTag.current = i;
+    const cycle = () => {
+      const n = Date.now();
+      patch({ ui: { lower: { ...x, on: true, n } } });
+      loopT.current = setTimeout(() => {
+        patch({ ui: { lower: { ...x, on: false, n } } });
+        loopT.current = setTimeout(cycle, h * 1000);
+      }, s * 1000);
+    };
+    cycle();
   }
 
   function tapLoop(i: number) {
@@ -169,11 +196,15 @@ export default function Control({ params }: { params: { id: string } }) {
   }
 
   function hideTag() {
+    clearTimeout(loopT.current);
+    loopTag.current = -1;
     clearTimeout(timer.current);
     if (lower) patch({ ui: { lower: { ...lower, on: false } } });
   }
 
   function hideAll() {
+    clearTimeout(loopT.current);
+    loopTag.current = -1;
     clearTimeout(timer.current);
     const u: any = {};
     if (ui.lower) u.lower = { ...ui.lower, on: false };
@@ -245,16 +276,19 @@ export default function Control({ params }: { params: { id: string } }) {
             <div className="g2">
           <B on={!!(ui as any).blank} onClick={() => patch({ ui: { blank: !(ui as any).blank, cam: 0 } })}><span className="nm">Background only</span><span className="sm">{(ui as any).blank ? "ON, tap to show slide" : "Show only background"}</span></B>
               {list.map((x: any, i: number) => (
-                <B key={i} on={activeTag === i} onClick={() => tapTag(i)}>
+                <div key={i} style={{ position: "relative" }}><B on={activeTag === i || loopTag.current === i} onClick={() => tapTag(i)}>
                   <span className="nm">{x.name}</span>
                   {x.sub ? <span className="sm">{x.sub}</span> : null}
                 </B>
+                <button onClick={() => tapLoop(i)} style={{ position: "absolute", top: 6, right: 6, padding: "4px 8px", borderRadius: 8, border: 0, cursor: "pointer", background: loopTag.current === i ? "#f5c04a" : "rgba(255,255,255,.15)", color: "#fff" }}>🔁</button>
+              </div>
               ))}
             </div>
             <div className="sec">Options</div>
             <div className="g2">
               <B size="s" danger disabled={!(lower && lower.on)} onClick={hideTag}>Hide tag</B>
               <B size="s" onClick={cycleAuto}>Auto hide: {auto ? `${auto}s` : 'off'}</B>
+              <B size="s" on={!!LOOPS[loopI]} onClick={() => { hideTag(); setLoopI((x) => (x + 1) % LOOPS.length); }}>Loop time: {LOOPS[loopI] ? `${LOOPS[loopI]![0]}s` : "30s"}</B>
             </div>
           </>
         )}

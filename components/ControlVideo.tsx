@@ -43,7 +43,7 @@ export default function ControlVideo({ ui, patch, skew }: { ui: any; patch: (b: 
 
   const srv = () => Date.now() + skew;
   const has = !!(a && a.url);
-  const pos = has ? Math.min(a.dur || 1e9, Math.max(0, a.playing ? a.off + (srv() - a.at) / 1000 : a.off)) : 0;
+  const pos = has && a.loop && a.dur ? (a.playing ? a.off + (srv() - a.at) / 1000 : a.off) % a.dur : has ? Math.min(a.dur || 1e9, Math.max(0, a.playing ? a.off + (srv() - a.at) / 1000 : a.off)) : 0;
   const ended = !!(has && a.dur && a.playing && pos >= a.dur);
   const playing = !!(has && a.playing && !ended);
   const vol = has && typeof a.vol === 'number' ? a.vol : 1;
@@ -103,6 +103,7 @@ export default function ControlVideo({ ui, patch, skew }: { ui: any; patch: (b: 
             <button className="b sq d" onClick={() => patch({ ui: { video: null } })}>Stop</button>
           </div>
 
+          <div className="g1"><button className={`b s ${a.loop ? "on" : ""}`} onClick={() => upd({ loop: !a.loop })}>🔁 Loop: {a.loop ? "ON" : "off"}</button></div>
           <div className="sec">Volume {Math.round(vol * 100)}%</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
             <button className="b sq" onClick={() => setVol(vol - 0.1)}>Vol −</button>

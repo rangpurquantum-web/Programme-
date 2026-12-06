@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 
-export type A = { url: string; name?: string; dur?: number; playing: boolean; off: number; at: number; vol: number; n: number };
+export type A = { url: string; name?: string; dur?: number; playing: boolean; off: number; at: number; vol: number; n: number; loop?: boolean };
 
 export default function AudioPlayer({ a, skew, on }: { a?: A | null; skew: number; on: boolean }) {
   const el = useRef<HTMLAudioElement>(null);
@@ -15,7 +15,8 @@ export default function AudioPlayer({ a, skew, on }: { a?: A | null; skew: numbe
         return;
       }
       e.volume = Math.max(0, Math.min(1, typeof a.vol === 'number' ? a.vol : 1));
-      const want = a.playing ? a.off + (Date.now() + skew - a.at) / 1000 : a.off;
+      const raw = a.playing ? a.off + (Date.now() + skew - a.at) / 1000 : a.off;
+      const want = a.loop && a.dur ? raw % a.dur : raw;
       if (a.dur && want >= a.dur) {
         if (!e.paused) e.pause();
         return;
