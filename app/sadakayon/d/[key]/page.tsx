@@ -1,5 +1,5 @@
-'use client';
 // @ts-nocheck
+'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useLive } from '@/lib/sadakayon/live';

@@ -1,5 +1,5 @@
-'use client';
 // @ts-nocheck
+'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export function useLive(key: string, ms = 1200) {
