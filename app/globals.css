@@ -203,3 +203,11 @@ body .ctl .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 body .ctl .g1 > *, body .ctl .g2 > *, body .ctl .g4 > * { min-width: 0; }
 body .ctl .g2 > div > .b { width: 100%; height: 100%; box-sizing: border-box; padding-right: 48px; }
 body .ctl .g2 .nm { white-space: normal; overflow-wrap: anywhere; text-align: center; }
+
+/* Control page (Tags tab) layout fixes */
+body .ctl .g1, body .ctl .g2, body .ctl .g4 { width: 100%; min-width: 0; }
+body .ctl .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body .ctl .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+body .ctl .g1 > *, body .ctl .g2 > *, body .ctl .g4 > * { min-width: 0; }
+body .ctl .g2 > div > .b { width: 100%; height: 100%; box-sizing: border-box; padding-right: 48px; }
+body .ctl .g2 .nm { white-space: normal; overflow-wrap: anywhere; text-align: center; }
