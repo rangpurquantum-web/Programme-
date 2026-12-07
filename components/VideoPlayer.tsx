@@ -27,9 +27,11 @@ export default function VideoPlayer({ v, skew, on, onActive, fsBtn }: { v?: V | 
       return;
     }
     const tick = () => {
+      // Length: the saved one, or the one the video itself reports.
+      const D = v.dur || (isFinite(e.duration) ? e.duration : 0);
       const raw = v.playing ? v.off + (Date.now() + skew - v.at) / 1000 : v.off;
-      const want = v.loop && v.dur ? raw % v.dur : raw;
-      const over = !!(v.dur && want >= v.dur);
+      const want = v.loop && D ? raw % D : raw;
+      const over = !!(D && want >= D);
       e.muted = !on;
       e.volume = Math.max(0, Math.min(1, typeof v.vol === 'number' ? v.vol : 1));
       if (over) {
@@ -37,7 +39,8 @@ export default function VideoPlayer({ v, skew, on, onActive, fsBtn }: { v?: V | 
         set(false);
         return;
       }
-      set(true);
+      // Cover the screen only when a picture is really there. A video that is still loading or failed to load stays hidden.
+      set(e.readyState >= 2 && !e.error);
       if (v.playing) {
         if (Math.abs(e.currentTime - want) > 1.5) e.currentTime = Math.max(0, want);
         if (e.paused) e.play().catch(() => {});
