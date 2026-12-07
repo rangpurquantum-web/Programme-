@@ -178,6 +178,16 @@ export default function Edit() {
                 <Field key={f.k} f={f} v={(s.data || {})[f.k]} set={(val) => upd(i, { data: { ...(s.data || {}), [f.k]: val } })} />
               ))}
 
+            {s.kind === 'preset' && (
+              <div className="box">
+                <label>
+                  🎨 নিজের ডিজাইন কোড (ঐচ্ছিক)
+                  <textarea style={{ minHeight: 200 }} value={s.designHtml || ''} onChange={(e) => upd(i, { designHtml: e.target.value })} />
+                </label>
+                <div>ফিল্ডের মান বসাতে লিখুন: {[...PRESETS[s.preset].fields.map((f) => f.k), 'title'].map((k) => '{{' + k + '}}').join('  ')}</div>
+              </div>
+            )}
+
             {s.kind === 'template' && (
               <div>
                 <label>

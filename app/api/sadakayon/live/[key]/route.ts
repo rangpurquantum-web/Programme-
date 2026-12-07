@@ -11,6 +11,16 @@ const esc = (s: unknown) =>
 
 const fill = (html: string, vars: any) => html.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_, k) => esc(vars[k]));
 
+// ফর্মের ফিল্ডের মান সাধারণ টেক্সট বানায় (লিস্ট হলে জুড়ে দেয়)
+const flat = (data: any) => {
+  const o: any = {};
+  for (const k of Object.keys(data || {})) {
+    const v = data[k];
+    o[k] = Array.isArray(v) ? v.map((it: any) => Object.values(it || {}).filter(Boolean).join(' — ')).join(' / ') : v;
+  }
+  return o;
+};
+
 async function find(pool: any, key: string) {
   const r = await pool.query('SELECT * FROM sd_programs WHERE ckey = $1 OR dkey = $1', [key]);
   return r.rows[0];
@@ -35,7 +45,7 @@ export async function GET(_: Request, { params }: { params: { key: string } }) {
     preset: s.preset,
     data: s.data,
     audioUrl: s.audioUrl || '',
-    html: s.kind === 'custom' ? s.html || '' : s.kind === 'template' ? fill(tm[s.templateId] || '', s.vars || {}) : undefined,
+    html: s.kind === 'custom' ? s.html || '' : s.kind === 'template' ? fill(tm[s.templateId] || '', s.vars || {}) : s.designHtml ? fill(s.designHtml, { ...flat(s.data), title: s.title }) : undefined,
   }));
 
   return NextResponse.json({
