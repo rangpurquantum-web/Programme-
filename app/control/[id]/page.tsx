@@ -1,4 +1,5 @@
 'use client';
+import ControlBubble from '@/components/ControlBubble';
 import ControlAudio from '@/components/ControlAudio';
 import ControlVideo from '@/components/ControlVideo';
 
@@ -251,6 +252,7 @@ export default function Control({ params }: { params: { id: string } }) {
               ))}
             </div>
 
+            <ControlBubble ui={ui} patch={patch} />
             <div className="sec">Slides</div>
             <div className="g2">
               <B disabled={idx <= 0} onClick={() => patch({ currentIndex: idx - 1, ui: { cam: 0, blank: false } })}>◂ Previous</B>

@@ -1,4 +1,5 @@
 'use client';
+import CamBubble from '@/components/CamBubble';
 import AudioPlayer from '@/components/AudioPlayer';
 import VideoPlayer from '@/components/VideoPlayer';
 import LowerThird from "@/components/LowerThird";
@@ -726,6 +727,7 @@ export default function Live({ params }: { params: { id: string } }) {
         {(!mon || out) && <LowerThird l={(ui as any).lower} />}
         <AudioPlayer a={(ui as any).audio} skew={slide !== null ? 0 : skew} on={sound && !silent} />
         <VideoPlayer v={(ui as any).video} skew={slide !== null ? 0 : skew} on={sound && !silent} onActive={setOvl}  />
+        <CamBubble b={(ui as any).bubble} show={(!mon || out) && !dark} />
         {/* BANNER */}
 
         {banner && banner.on && banner.text && (
