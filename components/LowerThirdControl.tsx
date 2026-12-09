@@ -1,5 +1,6 @@
 'use client';
 import { parseFont } from '@/lib/gfont';
+import MoreForm from './MoreForm';
 import { useEffect, useRef, useState } from 'react';
 
 type Cfg = {
@@ -21,8 +22,11 @@ const FORM_TYPES: [string, string][] = [
   ['light', 'Swinging light'],
   ['icon', 'Icon + name'],
   ['words', 'Words'],
+  ['event', 'Event (course)'],
+  ['topic', 'Topic + speaker'],
+  ['rings', 'Rings'],
 ];
-const LABEL: Record<string, string> = { classic: 'Classic bar', light: 'Swinging light', icon: 'Icon + name', words: 'Words', code: 'Code' };
+const LABEL: Record<string, string> = { classic: 'Classic bar', light: 'Swinging light', icon: 'Icon + name', words: 'Words', event: 'Event', topic: 'Topic', rings: 'Rings', code: 'Code' };
 const typeOf = (p: any): string => (p.code ? 'code' : p.look && p.look !== 'code' ? p.look : 'classic');
 
 export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch: any) => any; mode?: string }) {
@@ -193,6 +197,7 @@ export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch:
             </>
           )}
 
+          {(f.look === 'event' || f.look === 'topic' || f.look === 'rings') && <MoreForm f={f} set={set} sizeSel={sizeSel} fontSel={fontSel} />}
           {f.look === 'words' && (
             <>
               <div className="row"><input value={f.name} onChange={(e) => set('name', e.target.value)} placeholder="Heading" /></div>

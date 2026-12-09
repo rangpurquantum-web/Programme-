@@ -2,6 +2,7 @@
 import { parseFont } from '@/lib/gfont';
 import { useEffect, useState } from 'react';
 import CodeTag from './CodeTag';
+import { pickTag } from './MoreTags';
 
 export type L = {
   name: string; sub?: string; details?: string; showDetails?: boolean;
@@ -91,6 +92,8 @@ export default function LowerThird({ l }: { l?: L }) {
   }, [gfHref]);
   if (!cur) return null;
   if ((cur as any).code) return <CodeTag key={cur.n} c={cur as any} leaving={leaving} />;
+  const more = pickTag(cur, leaving);
+  if (more) return more;
 
   const c = cur;
   const size = c.size && K[c.size] ? c.size : 'l';
