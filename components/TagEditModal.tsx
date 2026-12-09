@@ -1,0 +1,221 @@
+'use client';
+import { useState } from 'react';
+import { parseFont } from '@/lib/gfont';
+
+const DEF: any = {
+  name: '', sub: '', details: '', showDetails: true,
+  size: 'l', pos: 'bottom', side: 'left', theme: 'gold',
+  style: 'glass', anim: 'slide', blur: 22, glow: true,
+  code: '', look: 'classic', font: 'default', fontUrl: '', c1: '#C58B18', c2: '#222222',
+};
+
+const TYPES: [string, string][] = [
+  ['classic', 'Classic bar'],
+  ['light', 'Swinging light'],
+  ['icon', 'Icon + name'],
+  ['words', 'Words'],
+  ['event', 'Event (course)'],
+  ['topic', 'Topic + speaker'],
+  ['rings', 'Rings'],
+  ['code', 'Custom code'],
+];
+
+const typeOf = (p: any): string => (p.code ? 'code' : p.look && p.look !== 'code' ? p.look : 'classic');
+
+const CSS = `
+.tm-ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center}
+.tm-card{width:100%;max-width:520px;max-height:92vh;overflow:auto;background:#141b34;color:#fff;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
+.tm-card h3{margin:0 0 12px;font-size:18px}
+.tm-card label{display:block;font-size:12px;color:#8b95b8;margin:10px 0 4px}
+.tm-card input[type=text],.tm-card textarea,.tm-card select{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #2a3560;background:#0b1020;color:#fff;font:inherit;font-size:16px}
+.tm-card textarea{min-height:90px}
+.tm-card input[type=color]{width:46px;height:36px;padding:0;border:0;background:none}
+.tm-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.tm-row input[type=text]{flex:1}
+.tm-btn{all:unset;box-sizing:border-box;cursor:pointer;padding:12px 16px;border-radius:12px;background:#1b2340;color:#fff;font-weight:600;font-size:15px;text-align:center;-webkit-tap-highlight-color:transparent}
+.tm-btn.p{background:linear-gradient(135deg,#f5c04a,#e8913a);color:#111}
+.tm-btn.d{background:#3a1620;color:#ff9aa8}
+.tm-btn.sm{padding:8px 12px;font-size:14px}
+.tm-btn.on{background:#2563eb}
+.tm-act{display:flex;gap:8px;margin-top:16px}
+.tm-act .tm-btn{flex:1}
+.tm-note{font-size:13px;color:#f5c04a;margin:8px 0 0}
+.tm-err{font-size:13px;color:#ff9aa8;margin:8px 0 0}
+`;
+
+export default function TagEditModal({
+  init,
+  live,
+  onSave,
+  onDelete,
+  onClose,
+}: {
+  init: any | null;
+  live?: boolean;
+  onSave: (cfg: any) => void;
+  onDelete?: () => void;
+  onClose: () => void;
+}) {
+  const [f, setF] = useState<any>(() => ({ ...DEF, ...(init || {}), look: init ? typeOf(init) : 'classic' }));
+  const [err, setErr] = useState('');
+  const set = (k: string, v: any) => setF((o: any) => ({ ...o, [k]: v }));
+
+  const look = f.look;
+  const isCode = look === 'code';
+  const rows = String(f.details || '')
+    .split('\n')
+    .map((s: string) => ({ big: s.startsWith('*'), t: s.startsWith('*') ? s.slice(1) : s }));
+  const setRows = (r: { big: boolean; t: string }[]) => set('details', r.map((x) => (x.big ? '*' : '') + x.t).join('\n'));
+
+  function save() {
+    const name = String(f.name || '').trim();
+    if (!name) {
+      setErr('Name is required.');
+      return;
+    }
+    const out = {
+      ...f,
+      name,
+      sub: String(f.sub || '').trim(),
+      details:
+        look === 'words'
+          ? String(f.details || '').split('\n').map((s: string) => s.trim()).filter((s: string) => s && s !== '*').join('\n')
+          : String(f.details || '').trim(),
+      code: isCode ? f.code : '',
+    };
+    onSave(out);
+  }
+
+  const showSub = look === 'classic' || look === 'light' || look === 'event' || look === 'topic' || look === 'rings';
+  const showDetails = look === 'classic' || look === 'event' || look === 'topic';
+  const showC1 = look === 'words' || look === 'topic' || look === 'rings';
+  const showC2 = look === 'words' || look === 'event' || look === 'topic' || look === 'rings';
+  const phName = look === 'event' ? 'Course / event name' : look === 'topic' ? 'Topic (বিষয়)' : look === 'words' ? 'Heading' : 'Name';
+  const phSub = look === 'event' ? 'First info line (e.g. date)' : look === 'topic' ? 'Speaker (আলোচক)' : look === 'classic' ? 'Title or date' : 'Small text below';
+  const phDet =
+    look === 'event'
+      ? 'More lines (each line separate)\nভেন্যু | আইডিইবি ভবন | কাকরাইল, ঢাকা'
+      : look === 'topic'
+      ? 'Line 1 = top label (default: আলোচনার বিষয়)\nLine 2 = speaker label (default: আলোচক)'
+      : 'Details (each line separate)';
+
+  return (
+    <div className="tm-ov" onClick={onClose}>
+      <style>{CSS}</style>
+      <div className="tm-card" onClick={(e) => e.stopPropagation()}>
+        <h3>{init ? 'Edit tag' : 'New tag'}</h3>
+
+        <label>Style</label>
+        <select value={look} onChange={(e) => set('look', e.target.value)}>
+          {TYPES.map(([v, t]) => (
+            <option key={v} value={v}>{t}</option>
+          ))}
+        </select>
+
+        <label>{isCode ? 'Name (shown on the button)' : phName}</label>
+        <input type="text" value={f.name} onChange={(e) => set('name', e.target.value)} />
+
+        {!isCode && showSub && (
+          <>
+            <label>{phSub}</label>
+            <input type="text" value={f.sub} onChange={(e) => set('sub', e.target.value)} />
+          </>
+        )}
+
+        {!isCode && showDetails && (
+          <>
+            <label>Details</label>
+            <textarea rows={4} value={f.details} onChange={(e) => set('details', e.target.value)} placeholder={phDet} />
+          </>
+        )}
+
+        {look === 'words' && (
+          <>
+            <label>Lines</label>
+            {rows.map((r, i) => (
+              <div className="tm-row" key={i}>
+                <input
+                  type="text"
+                  value={r.t}
+                  placeholder={`Line ${i + 1}`}
+                  onChange={(e) => setRows(rows.map((x, k) => (k === i ? { ...x, t: e.target.value.replace(/\n/g, ' ') } : x)))}
+                />
+                <button className={`tm-btn sm${r.big ? ' on' : ''}`} onClick={() => setRows(rows.map((x, k) => (k === i ? { ...x, big: !x.big } : x)))}>Big</button>
+                <button className="tm-btn sm" onClick={() => setRows(rows.filter((_, k) => k !== i))}>✕</button>
+              </div>
+            ))}
+            <div className="tm-row">
+              <button className="tm-btn sm" onClick={() => setRows([...rows, { big: false, t: '' }])}>+ Add line</button>
+            </div>
+          </>
+        )}
+
+        {isCode && (
+          <>
+            <label>Code</label>
+            <textarea
+              rows={10}
+              value={f.code}
+              onChange={(e) => set('code', e.target.value)}
+              placeholder="<style>...</style><div>...</div>"
+              style={{ font: '13px monospace' }}
+            />
+          </>
+        )}
+
+        {!isCode && (showC1 || showC2) && (
+          <div className="tm-row">
+            {showC1 && (
+              <>
+                <span style={{ fontSize: 13, color: '#8b95b8' }}>{look === 'words' ? 'Heading' : 'Accent'}</span>
+                <input type="color" value={f.c1} onChange={(e) => set('c1', e.target.value)} />
+              </>
+            )}
+            {showC2 && (
+              <>
+                <span style={{ fontSize: 13, color: '#8b95b8' }}>Text</span>
+                <input type="color" value={f.c2} onChange={(e) => set('c2', e.target.value)} />
+              </>
+            )}
+          </div>
+        )}
+
+        {!isCode && (
+          <>
+            <label>Size</label>
+            <select value={f.size} onChange={(e) => set('size', e.target.value)}>
+              <option value="s">Small</option>
+              <option value="m">Medium</option>
+              <option value="l">Large</option>
+              <option value="xl">Extra large</option>
+            </select>
+
+            <label>Font</label>
+            <select value={f.font} onChange={(e) => set('font', e.target.value)}>
+              <option value="default">Default</option>
+              <option value="sutonny">SutonnyOMJ</option>
+              <option value="google">Google font (link)</option>
+            </select>
+            {f.font === 'google' && (
+              <>
+                <div className="tm-row">
+                  <input type="text" value={f.fontUrl} onChange={(e) => set('fontUrl', e.target.value)} placeholder="Paste Google Fonts link or font name" />
+                </div>
+                {parseFont(f.fontUrl) ? <p className="tm-note" style={{ color: '#7ddc9a' }}>✓ {parseFont(f.fontUrl)?.family}</p> : null}
+              </>
+            )}
+          </>
+        )}
+
+        {live && <p className="tm-note">This tag is on screen now. Saving will update it live.</p>}
+        {err && <p className="tm-err">{err}</p>}
+
+        <div className="tm-act">
+          <button className="tm-btn" onClick={onClose}>Cancel</button>
+          {onDelete && <button className="tm-btn d" onClick={onDelete}>Delete</button>}
+          <button className="tm-btn p" onClick={save}>Save</button>
+        </div>
+      </div>
+    </div>
+  );
+}

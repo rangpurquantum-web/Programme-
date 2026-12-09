@@ -2,6 +2,7 @@
 import ControlBubble from '@/components/ControlBubble';
 import ControlAudio from '@/components/ControlAudio';
 import ControlVideo from '@/components/ControlVideo';
+import TagEditModal from '@/components/TagEditModal';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -90,6 +91,7 @@ export default function Control({ params }: { params: { id: string } }) {
   const [loopI, setLoopI] = useState(2);
   const loopT = useRef<any>(null);
   const loopTag = useRef(-1);
+  const [tagEdit, setTagEdit] = useState<number | null>(null);
   useEffect(() => () => clearTimeout(loopT.current), []);
 
   const load = useCallback(async () => {
@@ -214,6 +216,28 @@ export default function Control({ params }: { params: { id: string } }) {
     patch({ ui: u });
   }
 
+  function saveTag(cfg: any) {
+    const i = tagEdit ?? -1;
+    clearTimeout(timer.current);
+    clearTimeout(loopT.current);
+    loopTag.current = -1;
+    const next = i >= 0 ? list.map((x: any, k: number) => (k === i ? cfg : x)) : [...list, cfg];
+    const u: any = { lowerList: next };
+    if (i >= 0 && i === activeTag && lower) u.lower = { ...cfg, on: true, n: lower.n };
+    patch({ ui: u });
+    setTagEdit(null);
+  }
+
+  function delTag(i: number) {
+    clearTimeout(timer.current);
+    clearTimeout(loopT.current);
+    loopTag.current = -1;
+    const u: any = { lowerList: list.filter((_: any, k: number) => k !== i) };
+    if (i === activeTag && lower) u.lower = { ...lower, on: false };
+    patch({ ui: u });
+    setTagEdit(null);
+  }
+
   const cycleAuto = () => setAuto((a) => (a === 0 ? 8 : a === 8 ? 15 : 0));
 
   const tabs: [Tab, string, string][] = [
@@ -273,7 +297,7 @@ export default function Control({ params }: { params: { id: string } }) {
           <>
             <div className="sec">Name tags</div>
             {list.length === 0 && (
-              <p className="note">No saved names yet. In the operator page, open the Live tab, fill the Name tag box and tap Save to list.</p>
+              <p className="note">No saved names yet. Tap "+ New tag" below to add one.</p>
             )}
             <div className="g2">
           <B on={!!(ui as any).blank} onClick={() => patch({ ui: { blank: !(ui as any).blank, cam: 0 } })}><span className="nm">Background only</span><span className="sm">{(ui as any).blank ? "ON, tap to show slide" : "Show only background"}</span></B>
@@ -282,9 +306,13 @@ export default function Control({ params }: { params: { id: string } }) {
                   <span className="nm">{x.name}</span>
                   {x.sub ? <span className="sm">{x.sub}</span> : null}
                 </B>
+                <button onClick={() => setTagEdit(i)} style={{ position: "absolute", top: 6, left: 6, padding: "4px 8px", borderRadius: 8, border: 0, cursor: "pointer", background: "rgba(255,255,255,.15)", color: "#fff" }}>✏️</button>
                 <button onClick={() => tapLoop(i)} style={{ position: "absolute", top: 6, right: 6, padding: "4px 8px", borderRadius: 8, border: 0, cursor: "pointer", background: loopTag.current === i ? "#f5c04a" : "rgba(255,255,255,.15)", color: "#fff" }}>🔁</button>
               </div>
               ))}
+            </div>
+            <div className="g1" style={{ marginTop: 10 }}>
+              <B size="s" onClick={() => setTagEdit(-1)}>+ New tag</B>
             </div>
             <div className="sec">Options</div>
             <div className="g2">
@@ -349,6 +377,16 @@ export default function Control({ params }: { params: { id: string } }) {
           </>
         )}
       </div>
+
+      {tagEdit !== null && (
+        <TagEditModal
+          init={tagEdit >= 0 ? list[tagEdit] : null}
+          live={tagEdit >= 0 && tagEdit === activeTag}
+          onSave={saveTag}
+          onDelete={tagEdit >= 0 ? () => delTag(tagEdit) : undefined}
+          onClose={() => setTagEdit(null)}
+        />
+      )}
 
       <nav className="nav">
         {tabs.map(([k, ic, label]) => (
