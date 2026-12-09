@@ -22,7 +22,7 @@ const CSS = `
 @keyframes tpFade{to{opacity:1}}
 @keyframes tpSp{to{opacity:1;transform:translateY(0)}}
 .rg-scene{position:relative;text-align:center}
-.rg-ring{position:absolute;width:calc(20vmin*var(--sc));height:calc(20vmin*var(--sc));border:1px solid var(--c2);border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%) scale(.3);opacity:0;animation:rgExpand 5s ease-out infinite}
+.rg-ring{position:absolute;width:calc(20vmin*var(--sc));height:calc(20vmin*var(--sc));border:0.5px solid var(--c2);border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%) scale(.3);opacity:0;animation:rgExpand 5s ease-out infinite}
 .rg-t{position:relative;z-index:2;font-size:calc(22vmin*var(--sc));font-weight:800;color:var(--c2);line-height:1.15;opacity:0;transform:translateY(35px);animation:rgIn 1.5s ease .5s forwards}
 .rg-sub{font-size:calc(11vmin*var(--sc));font-weight:600;color:var(--c1);margin-top:1vmin;opacity:0;transform:translateY(20px);animation:rgIn 1.5s ease 1.2s forwards}
 @keyframes rgExpand{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}25%{opacity:.7}100%{transform:translate(-50%,-50%) scale(5);opacity:0}}
