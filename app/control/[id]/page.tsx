@@ -3,6 +3,7 @@ import ControlBubble from '@/components/ControlBubble';
 import ControlAudio from '@/components/ControlAudio';
 import ControlVideo from '@/components/ControlVideo';
 import TagEditModal from '@/components/TagEditModal';
+import ControlPreview from '@/components/ControlPreview';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -262,6 +263,8 @@ export default function Control({ params }: { params: { id: string } }) {
           {p.isLive ? 'Stop live' : 'Go live'}
         </button>
       </div>
+
+      <ControlPreview id={params.id} />
 
       <div className="body">
         {err && <p className="err">{err}</p>}

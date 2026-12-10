@@ -27,13 +27,13 @@ export default function GlobalLivePlayer() {
 
   useEffect(() => {
     const m = pathname.match(/^\/live\/([^/]+)/);
-    if (m) {
+    if (m && new URLSearchParams(window.location.search).get("mon") !== "1") {
       setLiveId(m[1]);
       try { localStorage.setItem(KEY, m[1]); } catch {}
     }
   }, [pathname]);
 
-  const onLivePage = pathname === "/" || pathname.startsWith("/live/");
+  const onLivePage = pathname === "/" || pathname.startsWith("/live/") || pathname.startsWith("/control");
   if (embed || onLivePage || !liveId) return null;
 
   const close = () => {

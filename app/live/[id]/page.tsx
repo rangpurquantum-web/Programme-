@@ -130,6 +130,7 @@ export default function Live({ params }: { params: { id: string } }) {
   const [host, setHost] = useState(false);
   const [mon, setMon] = useState(false);
   const [out, setOut] = useState(false);
+  const [pv, setPv] = useState(false);
   const silent = mon && !out;
   const [slide, setSlide] = useState<number | null>(null);
   const [ovl, setOvl] = useState(false);
@@ -166,6 +167,7 @@ export default function Live({ params }: { params: { id: string } }) {
 
     setHost(q.get('host') === '1');
     setMon(q.get('mon') === '1');
+    setPv(q.get('pv') === '1');
 
     const sl = q.get('slide');
 
@@ -724,10 +726,10 @@ export default function Live({ params }: { params: { id: string } }) {
           </div>
         )}
 
-        {(!mon || out) && <LowerThird l={(ui as any).lower} />}
+        {(!mon || out || pv) && <LowerThird l={(ui as any).lower} />}
         <AudioPlayer a={(ui as any).audio} skew={slide !== null ? 0 : skew} on={sound && !silent} />
         <VideoPlayer v={(ui as any).video} skew={slide !== null ? 0 : skew} on={sound && !silent} onActive={setOvl}  />
-        <CamBubble b={(ui as any).bubble} show={(!mon || out) && !dark} />
+        <CamBubble b={(ui as any).bubble} show={(!mon || out || pv) && !dark} />
         {/* BANNER */}
 
         {banner && banner.on && banner.text && (
