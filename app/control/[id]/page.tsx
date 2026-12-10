@@ -4,6 +4,7 @@ import ControlAudio from '@/components/ControlAudio';
 import ControlVideo from '@/components/ControlVideo';
 import TagEditModal from '@/components/TagEditModal';
 import ControlPreview from '@/components/ControlPreview';
+import ImageUpload from '@/components/ImageUpload';
 import EditToggle from '@/components/EditToggle';
 import OverlayEditor from '@/components/OverlayEditor';
 import TagSections from '@/components/TagSections';
@@ -379,6 +380,7 @@ export default function Control({ params }: { params: { id: string } }) {
         {tab === 'slides' && (
           <>
             <div className="sec">All slides</div>
+<ImageUpload onDone={(s) => patch({ items: [...items, ...s] })} />
             <div className="g1">
               {items.map((it, i) => (
                 <button
