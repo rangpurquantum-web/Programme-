@@ -4,12 +4,14 @@ import { ReactNode, useRef, useState } from 'react';
 type Sec = { id: string; name: string };
 type Spot = { sec: string; i: number };
 
-export default function TagSections({ tags, secs, renderTag, onMove, onSecs }: {
+export default function TagSections({ tags, secs, renderTag, onMove, onSecs, onAssign, onAdd }: {
   tags: any[];
   secs: Sec[];
   renderTag: (i: number, handle: ReactNode) => ReactNode;
   onMove: (from: number, sec: string, to: number) => void;
   onSecs: (next: Sec[]) => void;
+  onAssign: (sec: string, picked: number[]) => void;
+  onAdd: (sec: string) => void;
 }) {
   const [drag, setDrag] = useState<number | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -52,9 +54,14 @@ export default function TagSections({ tags, secs, renderTag, onMove, onSecs }: {
     const name = window.prompt('Section name')?.trim();
     if (name) onSecs([...secs, { id: String(Date.now()), name }]);
   }
-  function rename(s: Sec) {
-    const name = window.prompt('Section name', s.name)?.trim();
-    if (name) onSecs(secs.map((x) => (x.id === s.id ? { ...x, name } : x)));
+  const [edit, setEdit] = useState<{ id: string; name: string; picked: number[] } | null>(null);
+  const open = (s: Sec) => setEdit({ id: s.id, name: s.name, picked: tags.flatMap((x, i) => (x.sec === s.id ? [i] : [])) });
+  const toggle = (i: number) => setEdit((e) => e && { ...e, picked: e.picked.includes(i) ? e.picked.filter((k) => k !== i) : [...e.picked, i] });
+  function done() {
+    if (!edit) return;
+    onSecs(secs.map((x) => (x.id === edit.id ? { ...x, name: edit.name.trim() || x.name } : x)));
+    onAssign(edit.id, edit.picked);
+    setEdit(null);
   }
   function remove(s: Sec) {
     if (window.confirm(`Delete section "${s.name}"? Its tags will not be deleted.`)) onSecs(secs.filter((x) => x.id !== s.id));
@@ -69,8 +76,24 @@ export default function TagSections({ tags, secs, renderTag, onMove, onSecs }: {
           {s.id && (
             <div style={{ display: 'flex', alignItems: 'center', borderTop: '1px solid #2a3560', paddingTop: 6, marginBottom: 6 }}>
               <b style={{ flex: 1 }}>{s.name}</b>
-              <button style={small} onClick={() => rename(s)}>✏️</button>
+              <button style={small} aria-label="Add tag" onClick={() => onAdd(s.id)}>➕</button>
+              <button style={small} onClick={() => open(s)}>✏️</button>
               <button style={small} onClick={() => remove(s)}>✕</button>
+            </div>
+          )}
+          {s.id && edit?.id === s.id && (
+            <div style={{ background: '#141b34', borderRadius: 12, padding: 10, marginBottom: 8 }}>
+              <input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} style={{ width: '100%', boxSizing: 'border-box', padding: 10, fontSize: 16, borderRadius: 8, border: '1px solid #2a3560', background: '#0b1020', color: '#fff' }} />
+              {tags.map((x, i) => (
+                <label key={i} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 4px' }}>
+                  <input type="checkbox" checked={edit.picked.includes(i)} onChange={() => toggle(i)} style={{ width: 20, height: 20, flex: 'none' }} />
+                  <span>{x.name}{x.sub ? ` (${x.sub})` : ''}</span>
+                </label>
+              ))}
+              <div className="g2">
+                <button className="b s" onClick={() => setEdit(null)}>Cancel</button>
+                <button className="b s on" onClick={done}>Save</button>
+              </div>
             </div>
           )}
           <div className="g2">

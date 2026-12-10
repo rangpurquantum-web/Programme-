@@ -94,6 +94,7 @@ export default function Control({ params }: { params: { id: string } }) {
   const [loopI, setLoopI] = useState(2);
   const loopT = useRef<any>(null);
   const loopTag = useRef(-1);
+  const newSec = useRef('');
   const [tagEdit, setTagEdit] = useState<number | null>(null);
   useEffect(() => () => clearTimeout(loopT.current), []);
 
@@ -229,7 +230,7 @@ export default function Control({ params }: { params: { id: string } }) {
     clearTimeout(timer.current);
     clearTimeout(loopT.current);
     loopTag.current = -1;
-    const next = i >= 0 ? list.map((x: any, k: number) => (k === i ? cfg : x)) : [...list, cfg];
+    const next = i >= 0 ? list.map((x: any, k: number) => (k === i ? cfg : x)) : [...list, { ...cfg, sec: newSec.current }];
     const u: any = { lowerList: next };
     if (i >= 0 && i === activeTag && lower) u.lower = { ...cfg, on: true, n: lower.n };
     patch({ ui: u });
@@ -343,7 +344,7 @@ export default function Control({ params }: { params: { id: string } }) {
             <div className="g2">
           <B on={!!(ui as any).blank} onClick={() => patch({ ui: { blank: !(ui as any).blank, cam: 0 } })}><span className="nm">Background only</span><span className="sm">{(ui as any).blank ? "ON, tap to show slide" : "Show only background"}</span></B>
             </div>
-            <TagSections tags={list} secs={(ui as any).lowerSecs || []} onMove={moveTag} onSecs={(s) => patch({ ui: { lowerSecs: s } })} renderTag={(i, handle) => { const x = list[i]; return (
+            <TagSections tags={list} secs={(ui as any).lowerSecs || []} onMove={moveTag} onAdd={(sec) => { newSec.current = sec; setTagEdit(-1); }} onAssign={(sec, picked) => patch({ ui: { lowerList: list.map((x: any, i: number) => (picked.includes(i) ? { ...x, sec } : x.sec === sec ? { ...x, sec: '' } : x)) } })} onSecs={(s) => patch({ ui: { lowerSecs: s } })} renderTag={(i, handle) => { const x = list[i]; return (
                 <div key={i} data-tag={i} style={{ position: "relative" }}><B on={activeTag === i || loopTag.current === i} onClick={() => tapTag(i)}>
                   <span className="nm">{x.name}</span>
                   {x.sub ? <span className="sm">{x.sub}</span> : null}
@@ -354,7 +355,7 @@ export default function Control({ params }: { params: { id: string } }) {
               </div>
             ); }} />
             <div className="g1" style={{ marginTop: 10 }}>
-              <B size="s" onClick={() => setTagEdit(-1)}>+ New tag</B>
+              <B size="s" onClick={() => { newSec.current = ''; setTagEdit(-1); }}>+ New tag</B>
             </div>
             <div className="sec">Options</div>
             <div className="g2">
