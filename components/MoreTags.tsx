@@ -15,6 +15,7 @@ const CSS = `
 .tp-topic{font-size:calc(16vmin*var(--sc));font-weight:800;line-height:1.35;color:var(--c2);opacity:0;transform:scale(1.7);filter:blur(15px);animation:tpTopic 1.2s cubic-bezier(.2,1,.3,1) .7s forwards}
 .tp-line{width:0;height:3px;background:var(--c1);margin:3vmin auto;animation:tpLine .8s ease 1.7s forwards}
 .tp-sl{font-size:calc(4.5vmin*var(--sc));font-weight:700;color:var(--c2);opacity:0;animation:tpFade .8s ease 1.9s forwards}
+.tp-post{font-size:calc(5vmin*var(--sc));font-weight:600;line-height:1.5;white-space:pre-line;color:var(--c2);opacity:0;animation:tpFade .8s ease 2.7s forwards}
 .tp-sp{font-size:calc(9vmin*var(--sc));font-weight:800;color:var(--c2);margin-top:1vmin;opacity:0;transform:translateY(40px);animation:tpSp .9s cubic-bezier(.2,1,.3,1) 2.2s forwards}
 @keyframes tpLabel{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:translateY(0)}}
 @keyframes tpTopic{0%{opacity:0;transform:scale(1.7);filter:blur(15px)}70%{opacity:1;transform:scale(.95);filter:blur(0)}100%{opacity:1;transform:scale(1);filter:blur(0)}}
@@ -54,6 +55,7 @@ function TopicTag({ c }: { c: any }) {
             <div className="tp-line" />
             <div className="tp-sl">{d[1] || 'আলোচক'}</div>
             <div className="tp-sp">{c.sub}</div>
+            {c.post ? <div className="tp-post">{c.post}</div> : null}
           </>
         ) : null}
       </div>

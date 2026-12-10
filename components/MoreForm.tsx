@@ -11,6 +11,9 @@ export default function MoreForm({ f, set, sizeSel, fontSel }: { f: any; set: (k
     <>
       <div className="row"><input value={f.name} onChange={(e) => set('name', e.target.value)} placeholder={ph.name} /></div>
       <div className="row"><input value={f.sub} onChange={(e) => set('sub', e.target.value)} placeholder={ph.sub} /></div>
+      {isTopic && (
+        <div className="row"><textarea rows={2} value={f.post || ''} onChange={(e) => set('post', e.target.value)} placeholder="বক্তার পদবি ও প্রতিষ্ঠান" style={{ width: '100%', padding: 8, font: 'inherit', boxSizing: 'border-box' }} /></div>
+      )}
       {(isEvent || isTopic) && (
         <div className="row">
           <textarea

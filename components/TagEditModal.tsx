@@ -122,6 +122,12 @@ export default function TagEditModal({
           </>
         )}
 
+        {look === 'topic' && (
+          <>
+            <label>বক্তার পদবি ও প্রতিষ্ঠান</label>
+            <textarea rows={2} value={f.post || ''} onChange={(e) => set('post', e.target.value)} placeholder={'ভাইস প্রিন্সিপাল\nইস্ট ওয়েস্ট ইন্টারন্যাশনাল স্কুল'} />
+          </>
+        )}
         {!isCode && showDetails && (
           <>
             <label>Details</label>
