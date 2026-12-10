@@ -1,0 +1,21 @@
+import type { Metadata, Viewport } from 'next';
+import type { ReactNode } from 'react';
+import PwaRegister from '@/components/PwaRegister';
+
+export const metadata: Metadata = {
+  title: 'Controller',
+  manifest: '/api/control-manifest',
+  icons: { apple: '/api/pwa-icon?s=180' },
+  appleWebApp: { capable: true, title: 'Controller', statusBarStyle: 'black' },
+};
+
+export const viewport: Viewport = { themeColor: '#0b1020' };
+
+export default function ControlLayout({ children }: { children: ReactNode }) {
+  return (
+    <>
+      {children}
+      <PwaRegister />
+    </>
+  );
+}
