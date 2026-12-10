@@ -49,6 +49,7 @@ export default function ControlAudio({ ui, patch, skew }: { ui: any; patch: (b: 
   const ended = !!(has && a.dur && a.playing && pos >= a.dur);
   const playing = !!(has && a.playing && !ended);
   const vol = has && typeof a.vol === 'number' ? a.vol : 1;
+  const saved = typeof ui?.audioVol === 'number' ? ui.audioVol : 1;
 
   const upd = (p: any) => {
     if (!has) return;
@@ -62,7 +63,7 @@ export default function ControlAudio({ ui, patch, skew }: { ui: any; patch: (b: 
     setBusy(false);
     patch({
       ui: {
-        audio: { url: it.url, name: it.name, dur: Math.ceil(dur), playing: true, off: 0, at: srv(), vol: has ? vol : 1, n: Date.now(), loop },
+        audio: { url: it.url, name: it.name, dur: Math.ceil(dur), playing: true, off: 0, at: srv(), vol: has ? vol : saved, n: Date.now(), loop },
       },
     });
   }
@@ -91,7 +92,11 @@ export default function ControlAudio({ ui, patch, skew }: { ui: any; patch: (b: 
   }
 
   const toggle = () => (ended ? upd({ off: 0, playing: true }) : upd({ playing: !playing }));
-  const setVol = (v: number) => upd({ vol: Math.max(0, Math.min(3, Math.round(v * 10) / 10)) });
+  const setVol = (v: number, keep = false) => {
+    if (!has) return;
+    const n = Math.max(0, Math.min(3, Math.round(v * 10) / 10));
+    patch({ ui: { audio: { ...a, off: pos, at: srv(), vol: n }, ...(keep ? {} : { audioVol: n }) } });
+  };
 
   return (
     <>
@@ -120,7 +125,7 @@ export default function ControlAudio({ ui, patch, skew }: { ui: any; patch: (b: 
           <div className="sec">Volume {Math.round(vol * 100)}%</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
             <button className="b sq" onClick={() => setVol(vol - 0.1)}>Vol −</button>
-            <button className={`b sq ${vol === 0 ? 'on' : ''}`} onClick={() => setVol(vol === 0 ? 1 : 0)}>{vol === 0 ? 'Unmute' : 'Mute'}</button>
+            <button className={`b sq ${vol === 0 ? 'on' : ''}`} onClick={() => setVol(vol === 0 ? saved || 1 : 0, vol !== 0)}>{vol === 0 ? 'Unmute' : 'Mute'}</button>
             <button className="b sq" onClick={() => setVol(vol + 0.1)}>Vol +</button>
           </div>
         </>
