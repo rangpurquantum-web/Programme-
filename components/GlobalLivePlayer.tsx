@@ -33,7 +33,7 @@ export default function GlobalLivePlayer() {
     }
   }, [pathname]);
 
-  const onLivePage = pathname.startsWith("/live/");
+  const onLivePage = pathname === "/" || pathname.startsWith("/live/");
   if (embed || onLivePage || !liveId) return null;
 
   const close = () => {

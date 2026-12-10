@@ -410,7 +410,7 @@ export default function Control({ params }: { params: { id: string } }) {
     <main className="op">
       <div className="opbar">
         <div>
-          <Link href="/" style={{ color: '#9ca3af' }}>← All programs</Link>
+          <Link href="/admin" style={{ color: '#9ca3af' }}>← All programs</Link>
           <h1>{p.title}</h1>
         </div>
         <button className={`opgo ${p.isLive ? 'on' : ''}`} onClick={goLive}>{p.isLive ? '● ON AIR' : 'Go live'}</button>
