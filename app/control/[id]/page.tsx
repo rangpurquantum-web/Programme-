@@ -4,6 +4,7 @@ import ControlAudio from '@/components/ControlAudio';
 import ControlVideo from '@/components/ControlVideo';
 import TagEditModal from '@/components/TagEditModal';
 import ControlPreview from '@/components/ControlPreview';
+import EditToggle from '@/components/EditToggle';
 import OverlayEditor from '@/components/OverlayEditor';
 import TagSections from '@/components/TagSections';
 import CopyTag from '@/components/CopyTag';
@@ -339,6 +340,7 @@ export default function Control({ params }: { params: { id: string } }) {
         {tab === 'tags' && (
           <>
             <div className="sec">Name tags</div>
+<EditToggle />
             {list.length === 0 && (
               <p className="note">No saved names yet. Tap "+ New tag" below to add one.</p>
             )}
