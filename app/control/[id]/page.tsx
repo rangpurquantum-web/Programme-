@@ -6,6 +6,7 @@ import TagEditModal from '@/components/TagEditModal';
 import ControlPreview from '@/components/ControlPreview';
 import OverlayEditor from '@/components/OverlayEditor';
 import TagSections from '@/components/TagSections';
+import CopyTag from '@/components/CopyTag';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -154,7 +155,7 @@ export default function Control({ params }: { params: { id: string } }) {
       lower.on &&
       lower.name === x.name &&
       (lower.sub || '') === (x.sub || '') &&
-      (lower.details || '') === (x.details || '')
+      (lower.details || '') === (x.details || '') && (lower.cid || 0) === (x.cid || 0)
   );
 
   function tapTag(i: number) {
@@ -351,7 +352,7 @@ export default function Control({ params }: { params: { id: string } }) {
                 </B>
                 <button onClick={() => setTagEdit(i)} style={{ position: "absolute", top: 6, left: 6, padding: "4px 8px", borderRadius: 8, border: 0, cursor: "pointer", background: "rgba(255,255,255,.15)", color: "#fff" }}>✏️</button>
                 <button onClick={() => tapLoop(i)} style={{ position: "absolute", top: 6, right: 6, padding: "4px 8px", borderRadius: 8, border: 0, cursor: "pointer", background: loopTag.current === i ? "#f5c04a" : "rgba(255,255,255,.15)", color: "#fff" }}>🔁</button>
-                {handle}
+                <CopyTag secs={(ui as any).lowerSecs || []} onPick={(sec) => patch({ ui: { lowerList: [...list, { ...list[i], sec, cid: Date.now() }] } })} />{handle}
               </div>
             ); }} />
             <div className="g1" style={{ marginTop: 10 }}>
