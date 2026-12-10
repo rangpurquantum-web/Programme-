@@ -4,6 +4,7 @@ import ControlAudio from '@/components/ControlAudio';
 import ControlVideo from '@/components/ControlVideo';
 import TagEditModal from '@/components/TagEditModal';
 import ControlPreview from '@/components/ControlPreview';
+import OverlayEditor from '@/components/OverlayEditor';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -17,7 +18,7 @@ type P = {
     cam?: number;
     blackout?: boolean;
     banner?: { text: string; on: boolean };
-    ticker?: { text: string; on: boolean };
+    ticker?: { text: string; on: boolean; speed?: number };
     lower?: any;
     lowerList?: any[];
   };
@@ -360,15 +361,26 @@ export default function Control({ params }: { params: { id: string } }) {
               </B>
             </div>
 
+            <OverlayEditor label="Edit banner text" value={ui.banner} onSave={(v) => patch({ ui: { banner: v } })} />
+
             <div className="sec">Scrolling text</div>
             <div className="g1">
               <B
                 on={!!ui.ticker?.on}
                 disabled={!ui.ticker?.text}
-                onClick={() => patch({ ui: { ticker: { text: ui.ticker?.text || '', on: !ui.ticker?.on } } })}
+                onClick={() => patch({ ui: { ticker: { ...ui.ticker, text: ui.ticker?.text || '', on: !ui.ticker?.on } } })}
               >
                 <span className="nm">{ui.ticker?.on ? 'Scrolling text ON' : 'Scrolling text off'}</span>
                 {ui.ticker?.text ? <span className="sm">{ui.ticker.text}</span> : null}
+              </B>
+            </div>
+
+            <OverlayEditor label="Edit scrolling text" value={ui.ticker} speed onSave={(v) => patch({ ui: { ticker: v } })} />
+
+            <div className="sec">LIVE badge</div>
+            <div className="g1">
+              <B on={!!(ui as any).hideLive} onClick={() => patch({ ui: { hideLive: !(ui as any).hideLive } })}>
+                {(ui as any).hideLive ? 'LIVE badge hidden, tap to show' : 'Hide LIVE badge'}
               </B>
             </div>
 
@@ -376,7 +388,7 @@ export default function Control({ params }: { params: { id: string } }) {
             <div className="g1">
               <B danger onClick={hideAll}>Hide all overlays</B>
             </div>
-            <p className="note">The text for the banner and scrolling text is typed in the operator page.</p>
+            <p className="note">Edit the banner and scrolling text above. Changes show on screen right away.</p>
           </>
         )}
       </div>

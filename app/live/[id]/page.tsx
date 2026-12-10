@@ -6,7 +6,6 @@ import LowerThird from "@/components/LowerThird";
 
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { locate } from '@/lib/timeline';
-import MiniWindow from '@/components/MiniWindow';
 import CameraView from '@/components/CameraView';
 
 type Item = {
@@ -131,7 +130,8 @@ export default function Live({ params }: { params: { id: string } }) {
   const [mon, setMon] = useState(false);
   const [out, setOut] = useState(false);
   const [pv, setPv] = useState(false);
-  const silent = mon && !out;
+  const [aud, setAud] = useState(false);
+  const silent = mon && !out && !aud;
   const [slide, setSlide] = useState<number | null>(null);
   const [ovl, setOvl] = useState(false);
 
@@ -158,6 +158,20 @@ export default function Live({ params }: { params: { id: string } }) {
     };
   }, []);
 
+
+  // The controller's preview can turn sound on or off (same-origin message).
+  useEffect(() => {
+    const h = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
+      const d: any = e.data;
+      if (d && typeof d.pfSound === 'boolean') {
+        setAud(d.pfSound);
+        if (d.pfSound) setSound(true);
+      }
+    };
+    window.addEventListener('message', h);
+    return () => window.removeEventListener('message', h);
+  }, []);
 
   // INITIAL LOAD
 
@@ -749,10 +763,10 @@ export default function Live({ params }: { params: { id: string } }) {
 
             <span
               style={{
-                animationDuration: `${Math.max(
-                  12,
-                  ticker.text.length * 0.3
-                )}s`
+                animationDuration: `${
+                  Math.max(12, ticker.text.length * 0.3) /
+                  Math.min(4, Math.max(0.25, Number((ticker as any).speed) || 1))
+                }s`
               }}
             >
               {ticker.text}
@@ -770,7 +784,7 @@ export default function Live({ params }: { params: { id: string } }) {
 
         {/* LIVE TAG */}
 
-        {!mon && p.isLive && (
+        {!mon && p.isLive && !(ui as any).hideLive && (
 
           <span className="livetag">
             ● LIVE
@@ -827,19 +841,6 @@ export default function Live({ params }: { params: { id: string } }) {
           )}
 
 
-        {!mon && (
-          <MiniWindow
-            program={p.title}
-            title={c?.title}
-            text={c?.text}
-            sub={c?.speaker}
-            secs={c?.countdown ? secs : undefined}
-            bg={bg}
-            image={c && !c.countdown && !c.video ? c.image : undefined}
-            media={c?.video ? 'video' : c?.audio ? 'audio' : ''}
-            banner={banner && banner.on ? banner.text : undefined}
-          />
-        )}
         {/* FULLSCREEN */}
 
         {!mon && (

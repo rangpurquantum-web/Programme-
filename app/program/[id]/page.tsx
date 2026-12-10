@@ -631,8 +631,8 @@ export default function Control({ params }: { params: { id: string } }) {
             <p className="hint">Moves along the bottom of the screen.</p>
             <div className="row"><input value={tk} onChange={(e) => setTk(e.target.value)} placeholder={ui.ticker?.text || 'Type the scrolling text'} /></div>
             <div className="row" style={{ marginBottom: 0 }}>
-              <button onClick={() => { const t = tk.trim() || ui.ticker?.text || ''; if (t) { save({ ui: { ticker: { text: t, on: true } } }); setTk(''); } }}>Show</button>
-              <button className="ghost" onClick={() => save({ ui: { ticker: { text: ui.ticker?.text || '', on: false } } })}>Hide</button>
+              <button onClick={() => { const t = tk.trim() || ui.ticker?.text || ''; if (t) { save({ ui: { ticker: { ...ui.ticker, text: t, on: true } } }); setTk(''); } }}>Show</button>
+              <button className="ghost" onClick={() => save({ ui: { ticker: { ...ui.ticker, text: ui.ticker?.text || '', on: false } } })}>Hide</button>
             </div>
             {ui.ticker?.on && <p className="hint" style={{ margin: '10px 0 0' }}>Showing: {ui.ticker.text}</p>}
           </div>
