@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import PwaRegister from '@/components/PwaRegister';
+import InstallButton from '@/components/InstallButton';
 
 export const metadata: Metadata = {
   title: 'Controller',
@@ -14,6 +15,7 @@ export const viewport: Viewport = { themeColor: '#0b1020' };
 export default function ControlLayout({ children }: { children: ReactNode }) {
   return (
     <>
+      <InstallButton />
       {children}
       <PwaRegister />
     </>
