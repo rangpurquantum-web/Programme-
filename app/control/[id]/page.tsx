@@ -8,6 +8,7 @@ import EditToggle from '@/components/EditToggle';
 import OverlayEditor from '@/components/OverlayEditor';
 import TagSections from '@/components/TagSections';
 import CopyTag from '@/components/CopyTag';
+import CameraPopup from '@/components/CameraPopup';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -36,6 +37,8 @@ const CSS = `
 .ctl .top .t b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ctl .top .t span{font-size:12px;font-weight:700;color:#8b95b8}
 .ctl .top .t span.live{color:#ff5a5a}
+.ctl .top .cambtn{all:unset;box-sizing:border-box;flex:none;width:44px;height:44px;border-radius:50%;background:#1b2340;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ctl .top .cambtn:active{transform:scale(.95)}
 .ctl .body{padding:14px}
 .ctl .sec{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8b95b8;margin:20px 0 8px}
 .ctl .sec:first-child{margin-top:2px}
@@ -98,6 +101,7 @@ export default function Control({ params }: { params: { id: string } }) {
   const loopTag = useRef(-1);
   const newSec = useRef('');
   const [tagEdit, setTagEdit] = useState<number | null>(null);
+  const [camOpen, setCamOpen] = useState(false);
   useEffect(() => () => clearTimeout(loopT.current), []);
 
   const load = useCallback(async () => {
@@ -300,10 +304,13 @@ export default function Control({ params }: { params: { id: string } }) {
           <b>{p.title}</b>
           <span className={p.isLive ? 'live' : ''}>{p.isLive ? '● LIVE' : 'OFFLINE'}</span>
         </div>
+        <button className="cambtn" aria-label="Camera" onClick={() => setCamOpen(true)}>📷</button>
         <button className={`b go${p.isLive ? ' on' : ''}`} onClick={() => patch({ isLive: !p.isLive })}>
           {p.isLive ? 'Stop live' : 'Go live'}
         </button>
       </div>
+
+      <CameraPopup open={camOpen} onClose={() => setCamOpen(false)} />
 
       <ControlPreview id={params.id} />
 
