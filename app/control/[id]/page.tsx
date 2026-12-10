@@ -5,6 +5,7 @@ import ControlVideo from '@/components/ControlVideo';
 import TagEditModal from '@/components/TagEditModal';
 import ControlPreview from '@/components/ControlPreview';
 import OverlayEditor from '@/components/OverlayEditor';
+import TagSections from '@/components/TagSections';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -235,6 +236,17 @@ export default function Control({ params }: { params: { id: string } }) {
     setTagEdit(null);
   }
 
+  function moveTag(from: number, sec: string, to: number) {
+    const moved = { ...list[from], sec };
+    const next = list.slice();
+    next.splice(from, 1);
+    next.splice(to < 0 ? next.length : to, 0, moved);
+    const k = loopTag.current;
+    if (k >= 0) loopTag.current = next.indexOf(k === from ? moved : list[k]);
+    setP((o) => (o ? { ...o, ui: { ...o.ui, lowerList: next } } : o));
+    patch({ ui: { lowerList: next } });
+  }
+
   function delTag(i: number) {
     clearTimeout(timer.current);
     clearTimeout(loopT.current);
@@ -330,16 +342,17 @@ export default function Control({ params }: { params: { id: string } }) {
             )}
             <div className="g2">
           <B on={!!(ui as any).blank} onClick={() => patch({ ui: { blank: !(ui as any).blank, cam: 0 } })}><span className="nm">Background only</span><span className="sm">{(ui as any).blank ? "ON, tap to show slide" : "Show only background"}</span></B>
-              {list.map((x: any, i: number) => (
-                <div key={i} style={{ position: "relative" }}><B on={activeTag === i || loopTag.current === i} onClick={() => tapTag(i)}>
+            </div>
+            <TagSections tags={list} secs={(ui as any).lowerSecs || []} onMove={moveTag} onSecs={(s) => patch({ ui: { lowerSecs: s } })} renderTag={(i, handle) => { const x = list[i]; return (
+                <div key={i} data-tag={i} style={{ position: "relative" }}><B on={activeTag === i || loopTag.current === i} onClick={() => tapTag(i)}>
                   <span className="nm">{x.name}</span>
                   {x.sub ? <span className="sm">{x.sub}</span> : null}
                 </B>
                 <button onClick={() => setTagEdit(i)} style={{ position: "absolute", top: 6, left: 6, padding: "4px 8px", borderRadius: 8, border: 0, cursor: "pointer", background: "rgba(255,255,255,.15)", color: "#fff" }}>✏️</button>
                 <button onClick={() => tapLoop(i)} style={{ position: "absolute", top: 6, right: 6, padding: "4px 8px", borderRadius: 8, border: 0, cursor: "pointer", background: loopTag.current === i ? "#f5c04a" : "rgba(255,255,255,.15)", color: "#fff" }}>🔁</button>
+                {handle}
               </div>
-              ))}
-            </div>
+            ); }} />
             <div className="g1" style={{ marginTop: 10 }}>
               <B size="s" onClick={() => setTagEdit(-1)}>+ New tag</B>
             </div>
