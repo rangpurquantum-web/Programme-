@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import type { MouseEvent } from 'react';
+import MediaAddModal from './MediaAddModal';
 
 type Item = { name: string; url: string };
 
@@ -35,6 +36,7 @@ export default function ControlAudio({ ui, patch, skew }: { ui: any; patch: (b: 
   const list: Item[] = ui?.audioList || [];
   const [, tick] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [edit, setEdit] = useState<number | null>(null);
 
   useEffect(() => {
     const h = setInterval(() => tick((x) => x + 1), 400);
@@ -77,6 +79,17 @@ export default function ControlAudio({ ui, patch, skew }: { ui: any; patch: (b: 
     upd({ off: Math.max(0, a.dur ? Math.min(a.dur - 0.5, t) : t) });
   };
 
+  function saveItem(it: Item) {
+    const i = edit ?? -1;
+    patch({ ui: { audioList: i >= 0 ? list.map((x, k) => (k === i ? it : x)) : [...list, it] } });
+    setEdit(null);
+  }
+
+  function delItem(i: number) {
+    patch({ ui: { audioList: list.filter((_, k) => k !== i) } });
+    setEdit(null);
+  }
+
   const toggle = () => (ended ? upd({ off: 0, playing: true }) : upd({ playing: !playing }));
   const setVol = (v: number) => upd({ vol: Math.max(0, Math.min(1, Math.round(v * 10) / 10)) });
 
@@ -116,16 +129,29 @@ export default function ControlAudio({ ui, patch, skew }: { ui: any; patch: (b: 
       )}
 
       <div className="sec">Audio list</div>
-      {list.length === 0 && <p className="note">No audio yet. In the operator page open the Tags tab and add audio to the list.</p>}
+      {list.length === 0 && <p className="note">No audio yet. Tap "+ Add audio" below.</p>}
       <div className="g1">
         {list.map((it, i) => (
           <div key={i} style={{ display: "flex", gap: 6 }}><button style={{ flex: 1 }} className={`b s ${has && a.url === it.url ? 'on' : ''}`} onClick={() => start(it)}>
             {busy ? '…' : it.name}
           </button>
           <button style={{ flex: "0 0 64px" }} className={`b s ${has && a.url === it.url && a.loop ? "on" : ""}`} onClick={() => start(it, true)}>🔁</button>
+          <button style={{ flex: "0 0 64px" }} className="b s" onClick={() => setEdit(i)}>✏️</button>
           </div>
         ))}
       </div>
+      <div className="g1" style={{ marginTop: 10 }}>
+        <button className="b s" onClick={() => setEdit(-1)}>+ Add audio</button>
+      </div>
+      {edit !== null && (
+        <MediaAddModal
+          kind="audio"
+          init={edit >= 0 ? list[edit] : null}
+          onSave={saveItem}
+          onDelete={edit >= 0 ? () => delItem(edit) : undefined}
+          onClose={() => setEdit(null)}
+        />
+      )}
     </>
   );
 }
