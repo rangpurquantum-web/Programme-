@@ -91,7 +91,7 @@ export default function ControlVideo({ ui, patch, skew }: { ui: any; patch: (b: 
   }
 
   const toggle = () => (ended ? upd({ off: 0, playing: true }) : upd({ playing: !playing }));
-  const setVol = (v: number) => upd({ vol: Math.max(0, Math.min(1, Math.round(v * 10) / 10)) });
+  const setVol = (v: number) => upd({ vol: Math.max(0, Math.min(3, Math.round(v * 10) / 10)) });
 
   return (
     <>

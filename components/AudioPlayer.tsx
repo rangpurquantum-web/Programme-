@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { canBoost, setVolume } from '@/lib/boost';
 
 export type A = { url: string; name?: string; dur?: number; playing: boolean; off: number; at: number; vol: number; n: number; loop?: boolean };
 
@@ -14,7 +15,7 @@ export default function AudioPlayer({ a, skew, on }: { a?: A | null; skew: numbe
         e.pause();
         return;
       }
-      e.volume = Math.max(0, Math.min(1, typeof a.vol === 'number' ? a.vol : 1));
+      setVolume(e, a.vol);
       const raw = a.playing ? a.off + (Date.now() + skew - a.at) / 1000 : a.off;
       const want = a.loop && a.dur ? raw % a.dur : raw;
       if (a.dur && want >= a.dur) {
@@ -35,5 +36,5 @@ export default function AudioPlayer({ a, skew, on }: { a?: A | null; skew: numbe
   }, [a?.url, a?.playing, a?.off, a?.at, a?.vol, a?.n, a?.dur, skew, on]);
 
   if (!a || !a.url) return null;
-  return <audio ref={el} src={a.url} preload="auto" />;
+  return <audio key={canBoost(a.url) ? 'b' : 'n'} crossOrigin={canBoost(a.url) ? 'anonymous' : undefined} ref={el} src={a.url} preload="auto" />;
 }

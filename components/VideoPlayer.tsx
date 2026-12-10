@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { canBoost, setVolume } from '@/lib/boost';
 
 export type V = { url: string; name?: string; dur?: number; playing: boolean; off: number; at: number; vol: number; n: number; loop?: boolean };
 
@@ -33,7 +34,7 @@ export default function VideoPlayer({ v, skew, on, onActive, fsBtn }: { v?: V | 
       const want = v.loop && D ? raw % D : raw;
       const over = !!(D && want >= D);
       e.muted = !on;
-      e.volume = Math.max(0, Math.min(1, typeof v.vol === 'number' ? v.vol : 1));
+      setVolume(e, v.vol);
       if (over) {
         if (!e.paused) e.pause();
         set(false);
@@ -62,6 +63,7 @@ export default function VideoPlayer({ v, skew, on, onActive, fsBtn }: { v?: V | 
       <video
         ref={el}
         key={v.url + v.n}
+        crossOrigin={canBoost(v.url) ? 'anonymous' : undefined}
         src={v.url}
         preload="auto"
         playsInline
