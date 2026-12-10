@@ -36,7 +36,7 @@ export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch:
   const [sec, setSec] = useState<'form' | 'code'>('form');
   const [ff, setFf] = useState<Cfg>({ ...DEF });
   const [fc, setFc] = useState<Cfg>({ ...DEF, look: 'code' });
-  const [secs, setSecs] = useState(8);
+  const [secs, setSecs] = useState(0);
   const [ei, setEi] = useState<number | null>(null);
   const timer = useRef<any>(null);
 
@@ -255,7 +255,7 @@ export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch:
       </div>
       <div className="row">
         <span className="sub">Auto hide</span>
-        <select value={secs} onChange={(e) => setSecs(Number(e.target.value))}>
+        <select value={secs} onChange={(e) => { const v = Number(e.target.value); setSecs(v); clearTimeout(timer.current); if (v > 0 && l?.on) timer.current = setTimeout(() => save({ ui: { lower: { ...l, on: false } } }), v * 1000); }}>
           <option value={0}>Manual</option>
           <option value={5}>5 sec</option>
           <option value={8}>8 sec</option>

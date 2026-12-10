@@ -86,7 +86,7 @@ const LOOPS: (number[] | null)[] = [[5, 2.5], [15, 2.5], [30, 2.5], [60, 2.5]];
 export default function Control({ params }: { params: { id: string } }) {
   const [p, setP] = useState<P | null>(null);
   const [err, setErr] = useState('');
-  const [auto, setAuto] = useState(8);
+  const [auto, setAuto] = useState(0);
   const [tab, setTab] = useState<Tab>('main');
   const [skew, setSkew] = useState(0);
   const timer = useRef<any>(null);
@@ -176,18 +176,23 @@ export default function Control({ params }: { params: { id: string } }) {
     }
   }
 
-  function runLoop(x: any, i: number) {
-    const [s, h] = LOOPS[loopI] as number[];
+  // shown = tag already on screen, so don't replay its entry animation
+  function runLoop(x: any, i: number, li = loopI, shown = false) {
+    const [s, h] = LOOPS[li] as number[];
     loopTag.current = i;
-    const cycle = () => {
-      const n = Date.now();
-      patch({ ui: { lower: { ...x, on: true, n } } });
+    const wait = (n: number) => {
       loopT.current = setTimeout(() => {
         patch({ ui: { lower: { ...x, on: false, n } } });
         loopT.current = setTimeout(cycle, h * 1000);
       }, s * 1000);
     };
-    cycle();
+    const cycle = () => {
+      const n = Date.now();
+      patch({ ui: { lower: { ...x, on: true, n } } });
+      wait(n);
+    };
+    if (shown) wait(lower.n);
+    else cycle();
   }
 
   function tapLoop(i: number) {
@@ -197,7 +202,7 @@ export default function Control({ params }: { params: { id: string } }) {
       return;
     }
     clearTimeout(loopT.current);
-    runLoop(list[i], i);
+    runLoop(list[i], i, loopI, activeTag === i);
   }
 
   function hideTag() {
@@ -240,7 +245,27 @@ export default function Control({ params }: { params: { id: string } }) {
     setTagEdit(null);
   }
 
-  const cycleAuto = () => setAuto((a) => (a === 0 ? 8 : a === 8 ? 15 : 0));
+  // applies to the tag that is already showing
+  function cycleAuto() {
+    const a = auto === 0 ? 8 : auto === 8 ? 15 : 0;
+    setAuto(a);
+    clearTimeout(timer.current);
+    if (a === 0 || (!lower?.on && loopTag.current < 0)) return;
+    clearTimeout(loopT.current);
+    loopTag.current = -1;
+    const x = lower;
+    timer.current = setTimeout(() => patch({ ui: { lower: { ...x, on: false } } }), a * 1000);
+  }
+
+  function cycleLoop() {
+    const li = (loopI + 1) % LOOPS.length;
+    setLoopI(li);
+    const i = loopTag.current >= 0 ? loopTag.current : activeTag;
+    if (i < 0) return;
+    clearTimeout(timer.current);
+    clearTimeout(loopT.current);
+    runLoop(list[i], i, li, activeTag === i);
+  }
 
   const tabs: [Tab, string, string][] = [
     ['main', '🎛', 'Main'],
@@ -322,7 +347,7 @@ export default function Control({ params }: { params: { id: string } }) {
             <div className="g2">
               <B size="s" danger disabled={!(lower && lower.on)} onClick={hideTag}>Hide tag</B>
               <B size="s" onClick={cycleAuto}>Auto hide: {auto ? `${auto}s` : 'off'}</B>
-              <B size="s" on={!!LOOPS[loopI]} onClick={() => { hideTag(); setLoopI((x) => (x + 1) % LOOPS.length); }}>Loop time: {LOOPS[loopI] ? `${LOOPS[loopI]![0]}s` : "30s"}</B>
+              <B size="s" on={!!LOOPS[loopI]} onClick={cycleLoop}>Loop time: {LOOPS[loopI] ? `${LOOPS[loopI]![0]}s` : "30s"}</B>
             </div>
           </>
         )}
