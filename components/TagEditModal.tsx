@@ -20,6 +20,7 @@ const TYPES: [string, string][] = [
   ['event', 'Event (course)'],
   ['topic', 'Topic + speaker'],
   ['rings', 'Rings'],
+  ['timer', 'Timer (countdown)'],
   ['code', 'Custom code'],
 ];
 
@@ -72,6 +73,11 @@ export default function TagEditModal({
   const setRows = (r: { big: boolean; t: string }[]) => set('details', r.map((x) => (x.big ? '*' : '') + x.t).join('\n'));
 
   function save() {
+    const tsec = Math.max(0, Math.floor(Number(f.tm) || 0)) * 60 + Math.max(0, Math.floor(Number(f.ts) || 0));
+    if (look === 'timer' && tsec <= 0) {
+      setErr('সময় দিন (মিনিট বা সেকেন্ড)।');
+      return;
+    }
     const name = String(f.name || '').trim();
     if (!name) {
       setErr('Name is required.');
@@ -86,15 +92,16 @@ export default function TagEditModal({
           ? String(f.details || '').split('\n').map((s: string) => s.trim()).filter((s: string) => s && s !== '*').join('\n')
           : String(f.details || '').trim(),
       code: isCode ? stripFontLinks(f.code || '') : '',
+      ...(look === 'timer' ? { tsec } : {}),
     };
     onSave(out);
   }
 
   const showSub = look === 'classic' || look === 'light' || look === 'event' || look === 'topic' || look === 'rings';
   const showDetails = look === 'classic' || look === 'event' || look === 'topic';
-  const showC1 = look === 'words' || look === 'topic' || look === 'rings';
-  const showC2 = look === 'words' || look === 'event' || look === 'topic' || look === 'rings';
-  const phName = look === 'event' ? 'Course / event name' : look === 'topic' ? 'Topic (বিষয়)' : look === 'words' ? 'Heading' : 'Name';
+  const showC1 = look === 'words' || look === 'topic' || look === 'rings' || look === 'timer';
+  const showC2 = look === 'words' || look === 'event' || look === 'topic' || look === 'rings' || look === 'timer';
+  const phName = look === 'event' ? 'Course / event name' : look === 'topic' ? 'Topic (বিষয়)' : look === 'words' ? 'Heading' : look === 'timer' ? 'Headline (শিরোনাম)' : 'Name';
   const phSub = look === 'event' ? 'First info line (e.g. date)' : look === 'topic' ? 'Speaker (আলোচক)' : look === 'classic' ? 'Title or date' : 'Small text below';
   const phDet =
     look === 'event'
@@ -126,6 +133,15 @@ export default function TagEditModal({
           </>
         )}
 
+        {look === 'timer' && (
+          <>
+            <label>সময় (মিনিট : সেকেন্ড)</label>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input type="number" min={0} placeholder="মিনিট" value={f.tm ?? ''} onChange={(e) => set('tm', e.target.value)} />
+              <input type="number" min={0} max={59} placeholder="সেকেন্ড" value={f.ts ?? ''} onChange={(e) => set('ts', e.target.value)} />
+            </div>
+          </>
+        )}
         {look === 'topic' && (
           <>
             <label>বক্তার পদবি ও প্রতিষ্ঠান</label>
