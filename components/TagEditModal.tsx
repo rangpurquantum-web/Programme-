@@ -1,6 +1,9 @@
 'use client';
 import { useState } from 'react';
 import { parseFont } from '@/lib/gfont';
+import { useUploadedFonts } from '@/lib/uploadedFonts';
+import { listFonts, swapFont } from '@/lib/codeFonts';
+import { GF } from '@/lib/fontList';
 
 const DEF: any = {
   name: '', sub: '', details: '', showDetails: true,
@@ -60,6 +63,7 @@ export default function TagEditModal({
   const [err, setErr] = useState('');
   const set = (k: string, v: any) => setF((o: any) => ({ ...o, [k]: v }));
 
+  const upFonts = useUploadedFonts();
   const look = f.look;
   const isCode = look === 'code';
   const rows = String(f.details || '')
@@ -166,6 +170,22 @@ export default function TagEditModal({
               placeholder="<style>...</style><div>...</div>"
               style={{ font: '13px monospace' }}
             />
+            {listFonts(f.code || '').map((fam) => (
+              <div key={fam} style={{ marginTop: 8 }}>
+                <span style={{ fontSize: 13, color: '#8b95b8' }}>ফন্ট: {fam}</span>
+                <select value="" onChange={(e) => { const v = e.target.value; if (v) set('code', swapFont(f.code, fam, v.slice(3), v.startsWith('gf:'))); }}>
+                  <option value="">বদলাতে বাছুন…</option>
+                  {upFonts.length > 0 && (
+                    <optgroup label="Uploaded fonts">
+                      {upFonts.map((n) => <option key={n} value={'up:' + n}>{n}</option>)}
+                    </optgroup>
+                  )}
+                  <optgroup label="Google fonts">
+                    {GF.map((n) => <option key={n} value={'gf:' + n}>{n}</option>)}
+                  </optgroup>
+                </select>
+              </div>
+            ))}
           </>
         )}
 
@@ -201,6 +221,9 @@ export default function TagEditModal({
               <option value="default">Default</option>
               <option value="sutonny">SutonnyOMJ</option>
               <option value="google">Google font (link)</option>
+              {upFonts.map((n) => (
+                <option key={n} value={'up:' + n}>{n} (uploaded)</option>
+              ))}
             </select>
             {f.font === 'google' && (
               <>

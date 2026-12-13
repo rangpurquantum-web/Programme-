@@ -1,5 +1,6 @@
 'use client';
 import { parseFont } from '@/lib/gfont';
+import { useUploadedFonts } from '@/lib/uploadedFonts';
 import MoreForm from './MoreForm';
 import { useEffect, useRef, useState } from 'react';
 
@@ -117,9 +118,10 @@ export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch:
     </div>
   );
 
+  const upFonts = useUploadedFonts();
   const fontSel = (
     <>
-      {sel('font', 'Font', [['default', 'Default'], ['sutonny', 'SutonnyOMJ'], ['google', 'Google font (link)']])}
+      {sel('font', 'Font', [['default', 'Default'], ['sutonny', 'SutonnyOMJ'], ['google', 'Google font (link)'], ...upFonts.map((n): [string, string] => ['up:' + n, n + ' (uploaded)'])])}
       {f.font === 'google' && (
         <>
           <div className="row">

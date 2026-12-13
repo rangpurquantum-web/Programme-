@@ -2,3 +2,6 @@ node_modules
 .next
 .env
 .env.local
+public/fonts/fonts.css
+public/fonts/fonts.json
+public/fonts/_zip

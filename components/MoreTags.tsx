@@ -31,6 +31,7 @@ const CSS = `
 `;
 
 function famOf(c: any): string | undefined {
+  if (String(c.font || '').startsWith('up:')) return `"${String(c.font).slice(3)}", sans-serif`;
   if (c.font === 'sutonny') return 'SutonnyOMJ, "Anek Bangla", sans-serif';
   if (c.font === 'google') {
     const p = parseFont(String(c.fontUrl || ''));

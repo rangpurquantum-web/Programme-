@@ -15,7 +15,7 @@ export default function CodeTag({ c, leaving }: { c: { code?: string; n: number 
     >
       <style>{'@keyframes ctagIn{from{opacity:0}to{opacity:1}}'}</style>
       <iframe
-        srcDoc={`<style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}</style>${c.code || ''}`}
+        srcDoc={`<style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}</style>${c.code || ''}<link rel="stylesheet" href="/fonts/fonts.css">`}
         sandbox="allow-scripts"
         title="Code tag"
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, background: 'transparent' }}
