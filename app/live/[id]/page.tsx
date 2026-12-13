@@ -244,6 +244,22 @@ export default function Live({ params }: { params: { id: string } }) {
 
   const items = p ? p.items : [];
 
+  // Load images in advance so slides and code tags appear without popping in
+  const preloaded = useRef(new Set<string>());
+  useEffect(() => {
+    const urls = new Set<string>();
+    for (const it of items as any[]) if (it && it.image) urls.add(it.image);
+    for (const x of ((p as any)?.ui?.lowerList || []) as any[]) {
+      for (const m of String(x?.code || '').matchAll(/(?:src=["']|url\(["']?)(https?:[^"')\s>]+)/g)) urls.add(m[1]);
+    }
+    urls.forEach((u) => {
+      if (preloaded.current.has(u)) return;
+      preloaded.current.add(u);
+      const im = new Image();
+      im.src = u;
+    });
+  }, [items, p]);
+
   const baseMs =
     slide !== null
       ? t0.current
@@ -664,15 +680,18 @@ export default function Live({ params }: { params: { id: string } }) {
         )}
 
         {/* IMAGE */}
+        <style>{'@keyframes liveImgIn{from{opacity:0}to{opacity:1}}'}</style>
 
         {c && !c.countdown && !c.video && c.image && (
 
           <img
+            key={c.image}
             src={c.image}
             alt=""
             style={{
               ...fill,
-              objectFit: 'contain'
+              objectFit: 'contain',
+              animation: 'liveImgIn .5s ease both'
             }}
           />
 

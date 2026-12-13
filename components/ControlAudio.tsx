@@ -95,7 +95,7 @@ export default function ControlAudio({ ui, patch, skew }: { ui: any; patch: (b: 
   const setVol = (v: number, keep = false) => {
     if (!has) return;
     const n = Math.max(0, Math.min(3, Math.round(v * 10) / 10));
-    patch({ ui: { audio: { ...a, off: pos, at: srv(), vol: n }, ...(keep ? {} : { audioVol: n }) } });
+    patch({ ui: { audio: { ...a, vol: n }, ...(keep ? {} : { audioVol: n }) } });
   };
 
   return (

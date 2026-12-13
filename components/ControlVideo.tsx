@@ -95,7 +95,7 @@ export default function ControlVideo({ ui, patch, skew }: { ui: any; patch: (b: 
   const setVol = (v: number, keep = false) => {
     if (!has) return;
     const n = Math.max(0, Math.min(3, Math.round(v * 10) / 10));
-    patch({ ui: { video: { ...a, off: pos, at: srv(), vol: n }, ...(keep ? {} : { videoVol: n }) } });
+    patch({ ui: { video: { ...a, vol: n }, ...(keep ? {} : { videoVol: n }) } });
   };
 
   return (
