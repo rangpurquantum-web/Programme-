@@ -25,7 +25,7 @@ export function usePlaySection(list: any[], secs: any[], patch: (b: any) => any,
     setPlaySec(sec);
     let k = 0;
     const step = () => {
-      if (k >= queue.length) return stopPlay(false);
+      if (k >= queue.length) k = 0; // loop until stopped
       const x = queue[k++];
       cur.current = x;
       patch({ ui: { lower: { ...x, on: true, n: Date.now() } } });
