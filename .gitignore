@@ -4,4 +4,4 @@ node_modules
 .env.local
 public/fonts/fonts.css
 public/fonts/fonts.json
-public/fonts/_zip
+public/fonts/_up
