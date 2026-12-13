@@ -12,13 +12,15 @@ export function useSchedule(ui: any, list: any[], patch: (b: any) => any, skew: 
   const steps: Step[] = ui?.schedule || [];
   const [at, setAt] = useState(-1);
   const t = useRef<any>(null);
+  const t2 = useRef<any>(null);
   const cur = useRef<{ tag: any | null; key: 'audio' | 'video' | null } | null>(null);
   const latest = useRef({ steps, list, ui, skew });
   latest.current = { steps, list, ui, skew };
-  useEffect(() => () => clearTimeout(t.current), []);
+  useEffect(() => () => { clearTimeout(t.current); clearTimeout(t2.current); }, []);
 
   function stop(hide = true) {
     clearTimeout(t.current);
+    clearTimeout(t2.current);
     setAt(-1);
     if (hide && cur.current) {
       patch({ ui: { ...(cur.current.tag ? { lower: { ...cur.current.tag, on: false } } : {}), ...(cur.current.key ? { [cur.current.key]: null } : {}) } });
@@ -30,6 +32,7 @@ export function useSchedule(ui: any, list: any[], patch: (b: any) => any, skew: 
     if (!latest.current.steps.length) return;
     clearOthers();
     clearTimeout(t.current);
+    clearTimeout(t2.current);
     let k = 0;
     const run = () => {
       const now = latest.current;
@@ -38,18 +41,36 @@ export function useSchedule(ui: any, list: any[], patch: (b: any) => any, skew: 
       setAt(k);
       k++;
       if (s.section) {
-        // a whole section: every tag in it, one after another, for the section's seconds
+        // a whole section: every tag in it, one after another, for the section's seconds.
+        // With audio/video: it starts with the section; mode 'end' waits for both to finish.
         const queue = now.list.filter((x: any) => x.sec === s.section);
         const dur = Math.max(1, Number((now.ui?.lowerSecs || []).find((c: any) => c.id === s.section)?.secs) || 8);
+        const m = mediaOf(s);
+        const key = m ? m.kind : null;
+        let tagsDone = false;
+        let mediaDone = !m || s.mode === 'time';
+        const finish = () => {
+          if (!tagsDone || !mediaDone) return;
+          clearTimeout(t2.current);
+          if (key) patch({ ui: { [key]: null } });
+          cur.current = null;
+          run();
+        };
+        if (m && key) {
+          const vol = typeof now.ui?.[key + 'Vol'] === 'number' ? now.ui[key + 'Vol'] : 1;
+          patch({ ui: { [key]: { url: m.url, name: m.name, dur: m.dur, playing: true, off: 0, at: Date.now() + now.skew, vol, n: Date.now(), loop: false } } });
+          if (s.mode !== 'time' && m.dur > 0) t2.current = setTimeout(() => { mediaDone = true; finish(); }, (m.dur + 1.5) * 1000);
+          else mediaDone = true;
+        }
         let q = 0;
         const next = () => {
-          if (q >= queue.length) { cur.current = null; run(); return; }
+          if (q >= queue.length) { tagsDone = true; cur.current = { tag: null, key }; finish(); return; }
           const tg = queue[q++];
-          cur.current = { tag: tg, key: null };
+          cur.current = { tag: tg, key };
           patch({ ui: { lower: { ...tg, on: true, n: Date.now() } } });
           t.current = setTimeout(() => {
             patch({ ui: { lower: { ...tg, on: false } } });
-            cur.current = null;
+            cur.current = { tag: null, key };
             t.current = setTimeout(next, 800);
           }, dur * 1000);
         };

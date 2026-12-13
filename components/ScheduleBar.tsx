@@ -31,7 +31,16 @@ export default function ScheduleBar({ sched, ui, list, patch }: { sched: any; ui
   async function add() {
     if (what[0] === 's') {
       const sec = sections.find((c) => c.id === what.slice(1));
-      if (sec) save([...steps, { section: sec.id, sectionName: sec.name, mode: 'time', secs: 8 }]);
+      if (!sec) return;
+      setBusy(true);
+      let media: Media | undefined;
+      if (pick) {
+        const kind = pick[0] === 'v' ? 'video' : 'audio';
+        const it = (kind === 'video' ? videos : audios)[Number(pick.slice(1))];
+        if (it) media = { kind, name: it.name, url: it.url, dur: Math.ceil(await probe(it.url, kind)) };
+      }
+      setBusy(false);
+      save([...steps, { section: sec.id, sectionName: sec.name, media, mode: media && mode === 'end' ? 'end' : 'time', secs: 8 }]);
       return;
     }
     const noTag = what === 'n';
@@ -81,7 +90,7 @@ export default function ScheduleBar({ sched, ui, list, patch }: { sched: any; ui
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 700 }}>{i + 1}. {s.section ? `📂 ${sections.find((c) => c.id === s.section)?.name || s.sectionName}` : s.tag ? s.tag.name : '(ট্যাগ ছাড়া)'}</div>
                   <div style={{ fontSize: 12, color: '#8b95b8' }}>
-                    {s.section ? `সেকশনের ${list.filter((x) => x.sec === s.section).length}টা ট্যাগ, প্রতিটা সেকশনের সময় অনুযায়ী` : <>
+                    {s.section ? `সেকশনের ${list.filter((x) => x.sec === s.section).length}টা ট্যাগ${s.media ? ` · ${s.media.kind === 'video' ? '🎬' : '🔊'} ${s.media.name}` : ''}` : <>
                     {(s.media || s.audio) ? `${s.media?.kind === 'video' ? '🎬' : '🔊'} ${(s.media || s.audio)!.name} · ` : ''}{s.mode !== 'time' ? 'শেষ হলে' : `${s.secs} সেকেন্ড`}</>}
                   </div>
                 </div>
@@ -102,15 +111,24 @@ export default function ScheduleBar({ sched, ui, list, patch }: { sched: any; ui
                 </optgroup>
               )}
             </select>
-            {what[0] !== 's' && <select style={inp} value={pick} onChange={(e) => { setPick(e.target.value); setMode(e.target.value ? 'end' : 'time'); }}>
+            <select style={inp} value={pick} onChange={(e) => { setPick(e.target.value); setMode(e.target.value ? 'end' : 'time'); }}>
               <option value="">অডিও/ভিডিও ছাড়া</option>
               {audios.map((a, i) => <option key={'a' + i} value={'a' + i}>🔊 {a.name}</option>)}
               {videos.map((v, i) => <option key={'v' + i} value={'v' + i}>🎬 {v.name}</option>)}
-            </select>}
-            {what[0] !== 's' && pick && (
+            </select>
+            {pick && (
               <select style={inp} value={mode} onChange={(e) => setMode(e.target.value as any)}>
-                <option value="end">অডিও/ভিডিও শেষ হলে পরের ধাপ</option>
-                <option value="time">নির্দিষ্ট সময় পরে পরের ধাপ</option>
+                {what[0] === 's' ? (
+                  <>
+                    <option value="end">সেকশন আর অডিও/ভিডিও দুটোই শেষ হলে পরের ধাপ</option>
+                    <option value="time">সেকশনের সব ট্যাগ শেষ হলে পরের ধাপ (অডিও/ভিডিও কেটে যাবে)</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="end">অডিও/ভিডিও শেষ হলে পরের ধাপ</option>
+                    <option value="time">নির্দিষ্ট সময় পরে পরের ধাপ</option>
+                  </>
+                )}
               </select>
             )}
             {what[0] !== 's' && (!pick || mode === 'time') && (
