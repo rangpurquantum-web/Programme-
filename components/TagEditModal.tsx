@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { parseFont } from '@/lib/gfont';
 import { useUploadedFonts } from '@/lib/uploadedFonts';
-import { listFonts, swapFont } from '@/lib/codeFonts';
+import { listFonts, swapFont, stripFontLinks } from '@/lib/codeFonts';
 import { GF } from '@/lib/fontList';
 
 const DEF: any = {
@@ -85,7 +85,7 @@ export default function TagEditModal({
         look === 'words'
           ? String(f.details || '').split('\n').map((s: string) => s.trim()).filter((s: string) => s && s !== '*').join('\n')
           : String(f.details || '').trim(),
-      code: isCode ? f.code : '',
+      code: isCode ? stripFontLinks(f.code || '') : '',
     };
     onSave(out);
   }
@@ -166,7 +166,7 @@ export default function TagEditModal({
             <textarea
               rows={10}
               value={f.code}
-              onChange={(e) => set('code', e.target.value)}
+              onChange={(e) => set('code', stripFontLinks(e.target.value))}
               placeholder="<style>...</style><div>...</div>"
               style={{ font: '13px monospace' }}
             />

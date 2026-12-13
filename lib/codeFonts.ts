@@ -23,5 +23,16 @@ export function swapFont(code: string, from: string, to: string, google: boolean
     const q = encodeURIComponent(to).replace(/%20/g, '+');
     c = c.replace(new RegExp(`family=${esc(from).replace(/ /g, '(?:\\+|%20)')}(?::[^&"'<>\\s]*)?`, 'g'), `family=${q}`);
   }
+  if (google && !c.includes('family=' + encodeURIComponent(to).replace(/%20/g, '+'))) {
+    c = `<link data-keep href="https://fonts.googleapis.com/css2?family=${encodeURIComponent(to).replace(/%20/g, '+')}&display=swap" rel="stylesheet">` + c;
+  }
   return c;
+}
+
+// Removes Google Fonts links / @imports pasted with custom code (fonts are chosen manually instead).
+// Links added by swapFont carry data-keep and stay.
+export function stripFontLinks(code: string): string {
+  return code
+    .replace(/<link\b[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*/gi, (m) => (/data-keep/.test(m) ? m : ''))
+    .replace(/@import\s+(?:url\()?\s*['"]?[^;)'"]*fonts\.googleapis\.com[^;]*;\s*/gi, '');
 }

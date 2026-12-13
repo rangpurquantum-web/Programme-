@@ -1,6 +1,7 @@
 'use client';
 import { parseFont } from '@/lib/gfont';
 import { useUploadedFonts } from '@/lib/uploadedFonts';
+import { stripFontLinks } from '@/lib/codeFonts';
 import MoreForm from './MoreForm';
 import { useEffect, useRef, useState } from 'react';
 
@@ -54,7 +55,7 @@ export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch:
       c.look === 'words'
         ? c.details.split('\n').map((s) => s.trim()).filter((s) => s && s !== '*').join('\n')
         : c.details.trim(),
-    code: c.look === 'code' ? c.code : '',
+    code: c.look === 'code' ? stripFontLinks(c.code || '') : '',
   });
   const push = (c: Cfg, on: boolean, n: number) => save({ ui: { lower: { ...clean(c), on, n } } });
 
@@ -241,7 +242,7 @@ export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch:
             <textarea
               rows={10}
               value={f.code}
-              onChange={(e) => set('code', e.target.value)}
+              onChange={(e) => set('code', stripFontLinks(e.target.value))}
               placeholder="<style>...</style><div>...</div>"
               style={{ width: '100%', padding: 8, font: '12px monospace', boxSizing: 'border-box' }}
             />
