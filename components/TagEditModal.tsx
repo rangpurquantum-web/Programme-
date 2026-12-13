@@ -59,7 +59,7 @@ export default function TagEditModal({
   onDelete?: () => void;
   onClose: () => void;
 }) {
-  const [f, setF] = useState<any>(() => ({ ...DEF, ...(init || {}), look: init ? typeOf(init) : 'classic' }));
+  const [f, setF] = useState<any>(() => ({ ...DEF, ...(init || {}), look: init ? typeOf(init) : 'classic', code: stripFontLinks(String((init || {}).code || '')) }));
   const [err, setErr] = useState('');
   const set = (k: string, v: any) => setF((o: any) => ({ ...o, [k]: v }));
 
