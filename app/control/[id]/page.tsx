@@ -310,6 +310,7 @@ export default function Control({ params }: { params: { id: string } }) {
           <b>{p.title}</b>
           <span className={p.isLive ? 'live' : ''}>{p.isLive ? '● LIVE' : 'OFFLINE'}</span>
         </div>
+        <EditToggle />
         <button className="cambtn" aria-label="Camera" onClick={() => setCamOpen(true)}>📷</button>
         <button className={`b go${p.isLive ? ' on' : ''}`} onClick={() => patch({ isLive: !p.isLive })}>
           {p.isLive ? 'Stop live' : 'Go live'}
@@ -353,7 +354,6 @@ export default function Control({ params }: { params: { id: string } }) {
         {tab === 'tags' && (
           <>
             <div className="sec">Name tags</div>
-<EditToggle />
             {list.length === 0 && (
               <p className="note">No saved names yet. Tap "+ New tag" below to add one.</p>
             )}
