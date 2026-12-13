@@ -8,6 +8,7 @@ import ImageUpload from '@/components/ImageUpload';
 import EditToggle from '@/components/EditToggle';
 import OverlayEditor from '@/components/OverlayEditor';
 import TagSections from '@/components/TagSections';
+import { usePlaySection } from '@/lib/usePlaySection';
 import CopyTag from '@/components/CopyTag';
 import CameraPopup from '@/components/CameraPopup';
 
@@ -103,6 +104,7 @@ export default function Control({ params }: { params: { id: string } }) {
   const newSec = useRef('');
   const [tagEdit, setTagEdit] = useState<number | null>(null);
   const [camOpen, setCamOpen] = useState(false);
+  const { playSec, playSection, stopPlay } = usePlaySection((p as any)?.ui?.lowerList || [], (p as any)?.ui?.lowerSecs || [], patch, () => { clearTimeout(timer.current); clearTimeout(loopT.current); loopTag.current = -1; });
   useEffect(() => () => clearTimeout(loopT.current), []);
 
   const load = useCallback(async () => {
@@ -165,6 +167,7 @@ export default function Control({ params }: { params: { id: string } }) {
   );
 
   function tapTag(i: number) {
+    stopPlay(false);
     clearTimeout(timer.current);
     const x = list[i];
     if (loopTag.current === i) {
@@ -205,6 +208,7 @@ export default function Control({ params }: { params: { id: string } }) {
   }
 
   function tapLoop(i: number) {
+    stopPlay(false);
     clearTimeout(timer.current);
     if (loopTag.current === i) {
       hideTag();
@@ -215,6 +219,7 @@ export default function Control({ params }: { params: { id: string } }) {
   }
 
   function hideTag() {
+    stopPlay(false);
     clearTimeout(loopT.current);
     loopTag.current = -1;
     clearTimeout(timer.current);
@@ -355,7 +360,7 @@ export default function Control({ params }: { params: { id: string } }) {
             <div className="g2">
           <B on={!!(ui as any).blank} onClick={() => patch({ ui: { blank: !(ui as any).blank, cam: 0 } })}><span className="nm">Background only</span><span className="sm">{(ui as any).blank ? "ON, tap to show slide" : "Show only background"}</span></B>
             </div>
-            <TagSections tags={list} secs={(ui as any).lowerSecs || []} onMove={moveTag} onAdd={(sec) => { newSec.current = sec; setTagEdit(-1); }} onAssign={(sec, picked) => patch({ ui: { lowerList: list.map((x: any, i: number) => (picked.includes(i) ? { ...x, sec } : x.sec === sec ? { ...x, sec: '' } : x)) } })} onSecs={(s) => patch({ ui: { lowerSecs: s } })} renderTag={(i, handle) => { const x = list[i]; return (
+            <TagSections tags={list} secs={(ui as any).lowerSecs || []} onMove={moveTag} onPlay={playSection} playing={playSec} onAdd={(sec) => { newSec.current = sec; setTagEdit(-1); }} onAssign={(sec, picked) => patch({ ui: { lowerList: list.map((x: any, i: number) => (picked.includes(i) ? { ...x, sec } : x.sec === sec ? { ...x, sec: '' } : x)) } })} onSecs={(s) => patch({ ui: { lowerSecs: s } })} renderTag={(i, handle) => { const x = list[i]; return (
                 <div key={i} data-tag={i} style={{ position: "relative" }}><B on={activeTag === i || loopTag.current === i} onClick={() => tapTag(i)}>
                   <span className="nm">{x.name}</span>
                   {x.sub ? <span className="sm">{x.sub}</span> : null}

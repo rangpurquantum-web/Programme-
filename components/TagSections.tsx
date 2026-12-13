@@ -1,10 +1,10 @@
 'use client';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 
-type Sec = { id: string; name: string };
+type Sec = { id: string; name: string; secs?: number };
 type Spot = { sec: string; i: number };
 
-export default function TagSections({ tags, secs, renderTag, onMove, onSecs, onAssign, onAdd }: {
+export default function TagSections({ tags, secs, renderTag, onMove, onSecs, onAssign, onAdd, onPlay, playing }: {
   tags: any[];
   secs: Sec[];
   renderTag: (i: number, handle: ReactNode) => ReactNode;
@@ -12,6 +12,8 @@ export default function TagSections({ tags, secs, renderTag, onMove, onSecs, onA
   onSecs: (next: Sec[]) => void;
   onAssign: (sec: string, picked: number[]) => void;
   onAdd: (sec: string) => void;
+  onPlay: (sec: string) => void;
+  playing: string;
 }) {
   const [drag, setDrag] = useState<{ kind: 'tag' | 'sec'; key: string; label: string } | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -94,12 +96,12 @@ export default function TagSections({ tags, secs, renderTag, onMove, onSecs, onA
     const name = window.prompt('Section name')?.trim();
     if (name) onSecs([...secs, { id: String(Date.now()), name }]);
   }
-  const [edit, setEdit] = useState<{ id: string; name: string; picked: number[] } | null>(null);
-  const open = (s: Sec) => setEdit({ id: s.id, name: s.name, picked: tags.flatMap((x, i) => (x.sec === s.id ? [i] : [])) });
+  const [edit, setEdit] = useState<{ id: string; name: string; secs: string; picked: number[] } | null>(null);
+  const open = (s: Sec) => setEdit({ id: s.id, name: s.name, secs: String(s.secs || ''), picked: tags.flatMap((x, i) => (x.sec === s.id ? [i] : [])) });
   const toggle = (i: number) => setEdit((e) => e && { ...e, picked: e.picked.includes(i) ? e.picked.filter((k) => k !== i) : [...e.picked, i] });
   function done() {
     if (!edit) return;
-    onSecs(secs.map((x) => (x.id === edit.id ? { ...x, name: edit.name.trim() || x.name } : x)));
+    onSecs(secs.map((x) => (x.id === edit.id ? { ...x, name: edit.name.trim() || x.name, secs: Number(edit.secs) > 0 ? Number(edit.secs) : undefined } : x)));
     onAssign(edit.id, edit.picked);
     setEdit(null);
   }
@@ -116,7 +118,8 @@ export default function TagSections({ tags, secs, renderTag, onMove, onSecs, onA
           {s.id && (
             <div style={{ display: 'flex', alignItems: 'center', borderTop: '1px solid #2a3560', paddingTop: 6, marginBottom: 6 }}>
               <button aria-label="Drag section" onPointerDown={(e) => start(e, 'sec', s.id, s.name)} onContextMenu={(e) => e.preventDefault()} style={{ ...grip, padding: '10px 14px', marginRight: 8, background: 'rgba(255,255,255,.1)' }}>⠿</button>
-              <b style={{ flex: 1 }}>{s.name}</b>
+              <b style={{ flex: 1 }}>{s.name}<small style={{ opacity: 0.6, marginLeft: 8, fontWeight: 400 }}>{s.secs || 8}s</small></b>
+              <span><button aria-label="Play section" onClick={() => onPlay(s.id)} style={{ ...small, fontSize: 18, color: playing === s.id ? '#f5c04a' : '#fff' }}>{playing === s.id ? '⏹' : '▶'}</button></span>
               <button style={small} aria-label="Add tag" onClick={() => onAdd(s.id)}>➕</button>
               <button style={small} onClick={() => open(s)}>✏️</button>
               <button style={small} onClick={() => remove(s)}>✕</button>
@@ -125,6 +128,8 @@ export default function TagSections({ tags, secs, renderTag, onMove, onSecs, onA
           {s.id && edit?.id === s.id && (
             <div style={{ background: '#141b34', borderRadius: 12, padding: 10, marginBottom: 8 }}>
               <input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} style={{ width: '100%', boxSizing: 'border-box', padding: 10, fontSize: 16, borderRadius: 8, border: '1px solid #2a3560', background: '#0b1020', color: '#fff' }} />
+              <label style={{ display: 'block', margin: '10px 0 2px', fontSize: 13, color: '#8b95b8' }}>প্রতিটা ট্যাগ কত সেকেন্ড থাকবে (ফাঁকা = ৮)</label>
+              <input type="number" min={1} value={edit.secs} onChange={(e) => setEdit({ ...edit, secs: e.target.value })} style={{ width: '100%', boxSizing: 'border-box', padding: 10, fontSize: 16, borderRadius: 8, border: '1px solid #2a3560', background: '#0b1020', color: '#fff' }} />
               {tags.map((x, i) => (
                 <label key={i} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 4px' }}>
                   <input type="checkbox" checked={edit.picked.includes(i)} onChange={() => toggle(i)} style={{ width: 20, height: 20, flex: 'none' }} />
