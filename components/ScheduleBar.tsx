@@ -17,7 +17,8 @@ const inp = { width: '100%', boxSizing: 'border-box', padding: 10, fontSize: 16,
 
 export default function ScheduleBar({ sched, ui, list, patch }: { sched: any; ui: any; list: any[]; patch: (b: any) => any }) {
   const [open, setOpen] = useState(false);
-  const [tagI, setTagI] = useState(0);
+  const [what, setWhat] = useState('t0');
+  const sections: { id: string; name: string }[] = ui?.lowerSecs || [];
   const [pick, setPick] = useState('');
   const [mode, setMode] = useState<'end' | 'time'>('time');
   const [secs, setSecs] = useState('8');
@@ -28,7 +29,14 @@ export default function ScheduleBar({ sched, ui, list, patch }: { sched: any; ui
   const save = (next: Step[]) => patch({ ui: { schedule: next } });
 
   async function add() {
-    if (!list[tagI]) return;
+    if (what[0] === 's') {
+      const sec = sections.find((c) => c.id === what.slice(1));
+      if (sec) save([...steps, { section: sec.id, sectionName: sec.name, mode: 'time', secs: 8 }]);
+      return;
+    }
+    const noTag = what === 'n';
+    const tagI = Number(what.slice(1));
+    if (noTag ? !pick : !list[tagI]) return;
     setBusy(true);
     let media: Media | undefined;
     if (pick) {
@@ -38,7 +46,7 @@ export default function ScheduleBar({ sched, ui, list, patch }: { sched: any; ui
     }
     setBusy(false);
     const m = media && mode === 'end' && media.dur > 0 ? 'end' : 'time';
-    save([...steps, { tag: list[tagI], media, mode: m, secs: Math.max(1, Number(secs) || 8) }]);
+    save([...steps, { tag: noTag ? undefined : list[tagI], media, mode: m, secs: Math.max(1, Number(secs) || 8) }]);
   }
   const move = (i: number, d: number) => {
     const n = steps.slice();
@@ -71,9 +79,10 @@ export default function ScheduleBar({ sched, ui, list, patch }: { sched: any; ui
             {steps.map((s, i) => (
               <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '8px 0', borderBottom: '1px solid #2a3560', background: sched.at === i ? 'rgba(245,192,74,.15)' : 'none' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 700 }}>{i + 1}. {s.tag.name}</div>
+                  <div style={{ fontWeight: 700 }}>{i + 1}. {s.section ? `📂 ${sections.find((c) => c.id === s.section)?.name || s.sectionName}` : s.tag ? s.tag.name : '(ট্যাগ ছাড়া)'}</div>
                   <div style={{ fontSize: 12, color: '#8b95b8' }}>
-                    {(s.media || s.audio) ? `${s.media?.kind === 'video' ? '🎬' : '🔊'} ${(s.media || s.audio)!.name} · ` : ''}{s.mode !== 'time' ? 'শেষ হলে' : `${s.secs} সেকেন্ড`}
+                    {s.section ? `সেকশনের ${list.filter((x) => x.sec === s.section).length}টা ট্যাগ, প্রতিটা সেকশনের সময় অনুযায়ী` : <>
+                    {(s.media || s.audio) ? `${s.media?.kind === 'video' ? '🎬' : '🔊'} ${(s.media || s.audio)!.name} · ` : ''}{s.mode !== 'time' ? 'শেষ হলে' : `${s.secs} সেকেন্ড`}</>}
                   </div>
                 </div>
                 <button style={small} onClick={() => move(i, -1)}>▲</button>
@@ -82,24 +91,32 @@ export default function ScheduleBar({ sched, ui, list, patch }: { sched: any; ui
               </div>
             ))}
             <div style={{ marginTop: 14, fontWeight: 700 }}>+ নতুন ধাপ</div>
-            <select style={inp} value={tagI} onChange={(e) => setTagI(Number(e.target.value))}>
-              {list.map((x, i) => <option key={i} value={i}>{x.name}</option>)}
+            <select style={inp} value={what} onChange={(e) => setWhat(e.target.value)}>
+              <option value="n">ট্যাগ ছাড়া (শুধু অডিও/ভিডিও)</option>
+              <optgroup label="ট্যাগ">
+                {list.map((x, i) => <option key={i} value={'t' + i}>{x.name}</option>)}
+              </optgroup>
+              {sections.length > 0 && (
+                <optgroup label="পুরো সেকশন">
+                  {sections.map((c) => <option key={c.id} value={'s' + c.id}>📂 {c.name}</option>)}
+                </optgroup>
+              )}
             </select>
-            <select style={inp} value={pick} onChange={(e) => { setPick(e.target.value); setMode(e.target.value ? 'end' : 'time'); }}>
+            {what[0] !== 's' && <select style={inp} value={pick} onChange={(e) => { setPick(e.target.value); setMode(e.target.value ? 'end' : 'time'); }}>
               <option value="">অডিও/ভিডিও ছাড়া</option>
               {audios.map((a, i) => <option key={'a' + i} value={'a' + i}>🔊 {a.name}</option>)}
               {videos.map((v, i) => <option key={'v' + i} value={'v' + i}>🎬 {v.name}</option>)}
-            </select>
-            {pick && (
+            </select>}
+            {what[0] !== 's' && pick && (
               <select style={inp} value={mode} onChange={(e) => setMode(e.target.value as any)}>
                 <option value="end">অডিও/ভিডিও শেষ হলে পরের ধাপ</option>
                 <option value="time">নির্দিষ্ট সময় পরে পরের ধাপ</option>
               </select>
             )}
-            {(!pick || mode === 'time') && (
+            {what[0] !== 's' && (!pick || mode === 'time') && (
               <input style={inp} type="number" min={1} value={secs} onChange={(e) => setSecs(e.target.value)} placeholder="কত সেকেন্ড থাকবে" />
             )}
-            <button className="b s" style={{ width: '100%', marginTop: 10 }} disabled={busy || !list.length} onClick={add}>
+            <button className="b s" style={{ width: '100%', marginTop: 10 }} disabled={busy || (what === 'n' && !pick)} onClick={add}>
               {busy ? 'অডিওর সময় দেখা হচ্ছে…' : '+ ধাপ যোগ করুন'}
             </button>
           </div>

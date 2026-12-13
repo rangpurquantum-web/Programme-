@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 export type Media = { kind: 'audio' | 'video'; name: string; url: string; dur: number };
-export type Step = { tag: any; media?: Media; audio?: { name: string; url: string; dur: number }; mode: 'end' | 'audio' | 'time'; secs: number };
+export type Step = { tag?: any; section?: string; sectionName?: string; media?: Media; audio?: { name: string; url: string; dur: number }; mode: 'end' | 'audio' | 'time'; secs: number };
 
 const mediaOf = (s: Step): Media | undefined => s.media || (s.audio ? { kind: 'audio', ...s.audio } : undefined);
 
@@ -12,7 +12,7 @@ export function useSchedule(ui: any, list: any[], patch: (b: any) => any, skew: 
   const steps: Step[] = ui?.schedule || [];
   const [at, setAt] = useState(-1);
   const t = useRef<any>(null);
-  const cur = useRef<{ tag: any; key: 'audio' | 'video' | null } | null>(null);
+  const cur = useRef<{ tag: any | null; key: 'audio' | 'video' | null } | null>(null);
   const latest = useRef({ steps, list, ui, skew });
   latest.current = { steps, list, ui, skew };
   useEffect(() => () => clearTimeout(t.current), []);
@@ -21,7 +21,7 @@ export function useSchedule(ui: any, list: any[], patch: (b: any) => any, skew: 
     clearTimeout(t.current);
     setAt(-1);
     if (hide && cur.current) {
-      patch({ ui: { lower: { ...cur.current.tag, on: false }, ...(cur.current.key ? { [cur.current.key]: null } : {}) } });
+      patch({ ui: { ...(cur.current.tag ? { lower: { ...cur.current.tag, on: false } } : {}), ...(cur.current.key ? { [cur.current.key]: null } : {}) } });
     }
     cur.current = null;
   }
@@ -37,20 +37,39 @@ export function useSchedule(ui: any, list: any[], patch: (b: any) => any, skew: 
       const s = now.steps[k];
       setAt(k);
       k++;
-      const tag = now.list.find((x: any) => x.name === s.tag.name && (x.sub || '') === (s.tag.sub || '')) || s.tag;
+      if (s.section) {
+        // a whole section: every tag in it, one after another, for the section's seconds
+        const queue = now.list.filter((x: any) => x.sec === s.section);
+        const dur = Math.max(1, Number((now.ui?.lowerSecs || []).find((c: any) => c.id === s.section)?.secs) || 8);
+        let q = 0;
+        const next = () => {
+          if (q >= queue.length) { cur.current = null; run(); return; }
+          const tg = queue[q++];
+          cur.current = { tag: tg, key: null };
+          patch({ ui: { lower: { ...tg, on: true, n: Date.now() } } });
+          t.current = setTimeout(() => {
+            patch({ ui: { lower: { ...tg, on: false } } });
+            cur.current = null;
+            t.current = setTimeout(next, 800);
+          }, dur * 1000);
+        };
+        next();
+        return;
+      }
+      const tag = s.tag ? now.list.find((x: any) => x.name === s.tag.name && (x.sub || '') === (s.tag.sub || '')) || s.tag : null; // null = media only, no tag
       const m = mediaOf(s);
       const key = m ? m.kind : null;
       const vol = key && typeof now.ui?.[key + 'Vol'] === 'number' ? now.ui[key + 'Vol'] : 1;
       cur.current = { tag, key };
       patch({
         ui: {
-          lower: { ...tag, on: true, n: Date.now() },
+          ...(tag ? { lower: { ...tag, on: true, n: Date.now() } } : {}),
           ...(m && key ? { [key]: { url: m.url, name: m.name, dur: m.dur, playing: true, off: 0, at: Date.now() + now.skew, vol, n: Date.now(), loop: false } } : {}),
         },
       });
       const ms = (s.mode !== 'time' && m && m.dur > 0 ? m.dur + 1.5 : Math.max(1, s.secs || 8)) * 1000;
       t.current = setTimeout(() => {
-        patch({ ui: { lower: { ...tag, on: false }, ...(key ? { [key]: null } : {}) } });
+        patch({ ui: { ...(tag ? { lower: { ...tag, on: false } } : {}), ...(key ? { [key]: null } : {}) } });
         cur.current = null;
         t.current = setTimeout(run, 800);
       }, ms);
