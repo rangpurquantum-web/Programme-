@@ -332,7 +332,6 @@ export default function Control({ params }: { params: { id: string } }) {
 
         {tab === 'main' && (
           <>
-            <ScheduleBar sched={sched} ui={ui} list={list} patch={patch} />
             <div className="sec">Camera</div>
             <div className="g4">
               <B size="sq" disabled={!ui.cam} onClick={() => patch({ ui: { cam: 0, blank: false } })}>Off</B>
@@ -360,6 +359,7 @@ export default function Control({ params }: { params: { id: string } }) {
 
         {tab === 'tags' && (
           <>
+            <ScheduleBar sched={sched} ui={ui} list={list} patch={patch} />
             <div className="sec">Name tags</div>
             {list.length === 0 && (
               <p className="note">No saved names yet. Tap "+ New tag" below to add one.</p>
