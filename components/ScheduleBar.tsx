@@ -1,10 +1,10 @@
 'use client';
 import { useState } from 'react';
-import type { Step } from '@/lib/useSchedule';
+import type { Media, Step } from '@/lib/useSchedule';
 
-function probe(url: string): Promise<number> {
+function probe(url: string, kind: 'audio' | 'video'): Promise<number> {
   return new Promise((resolve) => {
-    const el = new Audio();
+    const el: HTMLMediaElement = kind === 'video' ? document.createElement('video') : new Audio();
     const tm = setTimeout(() => resolve(0), 12000);
     el.preload = 'metadata';
     el.onloadedmetadata = () => { clearTimeout(tm); resolve(isFinite(el.duration) ? el.duration : 0); };
@@ -18,25 +18,27 @@ const inp = { width: '100%', boxSizing: 'border-box', padding: 10, fontSize: 16,
 export default function ScheduleBar({ sched, ui, list, patch }: { sched: any; ui: any; list: any[]; patch: (b: any) => any }) {
   const [open, setOpen] = useState(false);
   const [tagI, setTagI] = useState(0);
-  const [audI, setAudI] = useState(-1);
-  const [mode, setMode] = useState<'audio' | 'time'>('time');
+  const [pick, setPick] = useState('');
+  const [mode, setMode] = useState<'end' | 'time'>('time');
   const [secs, setSecs] = useState('8');
   const [busy, setBusy] = useState(false);
   const steps: Step[] = sched.steps;
   const audios: { name: string; url: string }[] = ui?.audioList || [];
+  const videos: { name: string; url: string }[] = ui?.videoList || [];
   const save = (next: Step[]) => patch({ ui: { schedule: next } });
 
   async function add() {
     if (!list[tagI]) return;
     setBusy(true);
-    let audio: Step['audio'];
-    if (audI >= 0 && audios[audI]) {
-      const dur = Math.ceil(await probe(audios[audI].url));
-      audio = { name: audios[audI].name, url: audios[audI].url, dur };
+    let media: Media | undefined;
+    if (pick) {
+      const kind = pick[0] === 'v' ? 'video' : 'audio';
+      const it = (kind === 'video' ? videos : audios)[Number(pick.slice(1))];
+      if (it) media = { kind, name: it.name, url: it.url, dur: Math.ceil(await probe(it.url, kind)) };
     }
     setBusy(false);
-    const m = audio && mode === 'audio' && audio.dur > 0 ? 'audio' : 'time';
-    save([...steps, { tag: list[tagI], audio, mode: m, secs: Math.max(1, Number(secs) || 8) }]);
+    const m = media && mode === 'end' && media.dur > 0 ? 'end' : 'time';
+    save([...steps, { tag: list[tagI], media, mode: m, secs: Math.max(1, Number(secs) || 8) }]);
   }
   const move = (i: number, d: number) => {
     const n = steps.slice();
@@ -71,7 +73,7 @@ export default function ScheduleBar({ sched, ui, list, patch }: { sched: any; ui
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 700 }}>{i + 1}. {s.tag.name}</div>
                   <div style={{ fontSize: 12, color: '#8b95b8' }}>
-                    {s.audio ? `🔊 ${s.audio.name} · ` : ''}{s.mode === 'audio' ? 'অডিও শেষ হলে' : `${s.secs} সেকেন্ড`}
+                    {(s.media || s.audio) ? `${s.media?.kind === 'video' ? '🎬' : '🔊'} ${(s.media || s.audio)!.name} · ` : ''}{s.mode !== 'time' ? 'শেষ হলে' : `${s.secs} সেকেন্ড`}
                   </div>
                 </div>
                 <button style={small} onClick={() => move(i, -1)}>▲</button>
@@ -83,17 +85,18 @@ export default function ScheduleBar({ sched, ui, list, patch }: { sched: any; ui
             <select style={inp} value={tagI} onChange={(e) => setTagI(Number(e.target.value))}>
               {list.map((x, i) => <option key={i} value={i}>{x.name}</option>)}
             </select>
-            <select style={inp} value={audI} onChange={(e) => { const v = Number(e.target.value); setAudI(v); setMode(v >= 0 ? 'audio' : 'time'); }}>
-              <option value={-1}>অডিও ছাড়া</option>
-              {audios.map((a, i) => <option key={i} value={i}>🔊 {a.name}</option>)}
+            <select style={inp} value={pick} onChange={(e) => { setPick(e.target.value); setMode(e.target.value ? 'end' : 'time'); }}>
+              <option value="">অডিও/ভিডিও ছাড়া</option>
+              {audios.map((a, i) => <option key={'a' + i} value={'a' + i}>🔊 {a.name}</option>)}
+              {videos.map((v, i) => <option key={'v' + i} value={'v' + i}>🎬 {v.name}</option>)}
             </select>
-            {audI >= 0 && (
+            {pick && (
               <select style={inp} value={mode} onChange={(e) => setMode(e.target.value as any)}>
-                <option value="audio">অডিও শেষ হলে পরের ধাপ</option>
+                <option value="end">অডিও/ভিডিও শেষ হলে পরের ধাপ</option>
                 <option value="time">নির্দিষ্ট সময় পরে পরের ধাপ</option>
               </select>
             )}
-            {(audI < 0 || mode === 'time') && (
+            {(!pick || mode === 'time') && (
               <input style={inp} type="number" min={1} value={secs} onChange={(e) => setSecs(e.target.value)} placeholder="কত সেকেন্ড থাকবে" />
             )}
             <button className="b s" style={{ width: '100%', marginTop: 10 }} disabled={busy || !list.length} onClick={add}>
