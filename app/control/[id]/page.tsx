@@ -9,6 +9,8 @@ import EditToggle from '@/components/EditToggle';
 import OverlayEditor from '@/components/OverlayEditor';
 import TagSections from '@/components/TagSections';
 import { usePlaySection } from '@/lib/usePlaySection';
+import { useSchedule } from '@/lib/useSchedule';
+import ScheduleBar from '@/components/ScheduleBar';
 import CopyTag from '@/components/CopyTag';
 import CameraPopup from '@/components/CameraPopup';
 
@@ -104,7 +106,8 @@ export default function Control({ params }: { params: { id: string } }) {
   const newSec = useRef('');
   const [tagEdit, setTagEdit] = useState<number | null>(null);
   const [camOpen, setCamOpen] = useState(false);
-  const { playSec, playSection, stopPlay } = usePlaySection((p as any)?.ui?.lowerList || [], (p as any)?.ui?.lowerSecs || [], patch, () => { clearTimeout(timer.current); clearTimeout(loopT.current); loopTag.current = -1; });
+  const { playSec, playSection, stopPlay } = usePlaySection((p as any)?.ui?.lowerList || [], (p as any)?.ui?.lowerSecs || [], patch, () => { clearTimeout(timer.current); clearTimeout(loopT.current); loopTag.current = -1; sched.stop(false); });
+  const sched = useSchedule((p as any)?.ui, (p as any)?.ui?.lowerList || [], patch, skew, () => { stopPlay(false); clearTimeout(timer.current); clearTimeout(loopT.current); loopTag.current = -1; });
   useEffect(() => () => clearTimeout(loopT.current), []);
 
   const load = useCallback(async () => {
@@ -168,6 +171,7 @@ export default function Control({ params }: { params: { id: string } }) {
 
   function tapTag(i: number) {
     stopPlay(false);
+    sched.stop(false);
     clearTimeout(timer.current);
     const x = list[i];
     if (loopTag.current === i) {
@@ -209,6 +213,7 @@ export default function Control({ params }: { params: { id: string } }) {
 
   function tapLoop(i: number) {
     stopPlay(false);
+    sched.stop(false);
     clearTimeout(timer.current);
     if (loopTag.current === i) {
       hideTag();
@@ -220,6 +225,7 @@ export default function Control({ params }: { params: { id: string } }) {
 
   function hideTag() {
     stopPlay(false);
+    sched.stop(false);
     clearTimeout(loopT.current);
     loopTag.current = -1;
     clearTimeout(timer.current);
@@ -326,6 +332,7 @@ export default function Control({ params }: { params: { id: string } }) {
 
         {tab === 'main' && (
           <>
+            <ScheduleBar sched={sched} ui={ui} list={list} patch={patch} />
             <div className="sec">Camera</div>
             <div className="g4">
               <B size="sq" disabled={!ui.cam} onClick={() => patch({ ui: { cam: 0, blank: false } })}>Off</B>
