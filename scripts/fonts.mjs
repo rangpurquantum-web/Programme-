@@ -68,18 +68,26 @@ for (const d of SRC) {
 }
 
 const W = { thin: 100, extralight: 200, ultralight: 200, light: 300, regular: 400, normal: 400, medium: 500, semibold: 600, demibold: 600, bold: 700, extrabold: 800, ultrabold: 800, black: 900, heavy: 900 };
+const WORD = /^(thin|extralight|ultralight|light|regular|normal|medium|semibold|demibold|bold|extrabold|ultrabold|black|heavy)?(italic|oblique)?$/;
+
+// "Anek Bangla Condensed Extra Bold" -> family "Anek Bangla Condensed", weight 800
+function parseName(base) {
+  const tokens = base.replace(/([a-z])([A-Z])/g, '$1 $2').split(/[\s_,\-\[\]]+/).filter(Boolean);
+  const v = tokens.findIndex((t) => /^variable/i.test(t));
+  if (v > 0) return { family: tokens.slice(0, v).join(' '), weight: 400, italic: /italic/i.test(base), variable: true };
+  for (let i = 1; i <= tokens.length; i++) {
+    const rest = tokens.slice(i).join('').toLowerCase();
+    const m = rest.match(WORD);
+    if (!m) continue;
+    return { family: tokens.slice(0, i).join(' '), weight: W[m[1] || 'regular'], italic: !!m[2], variable: false };
+  }
+  return { family: tokens.join(' '), weight: 400, italic: false, variable: false };
+}
 const rules = [];
 const fams = new Set();
 for (const [file, data] of [...found.entries()].sort()) {
   fs.writeFileSync(path.join(OUT, file), data);
-  const base = file.replace(EXT, '');
-  const [famRaw, ...rest] = base.split(/[-_](?=[A-Za-z])/);
-  const tail = rest.join('').toLowerCase();
-  const family = famRaw.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').trim();
-  const italic = /italic|oblique/.test(tail);
-  const variable = /variable|\[/.test(base.toLowerCase());
-  let weight = 400;
-  for (const k of Object.keys(W)) if (tail.replace(/italic|oblique/g, '').includes(k)) weight = W[k];
+  const { family, weight, italic, variable } = parseName(file.replace(EXT, ''));
   const fmt = /woff2$/i.test(file) ? 'woff2' : /woff$/i.test(file) ? 'woff' : /otf$/i.test(file) ? 'opentype' : 'truetype';
   rules.push(`@font-face{font-family:"${family}";src:url("/fonts/_up/${encodeURIComponent(file)}") format("${fmt}");font-weight:${variable ? '100 900' : weight};font-style:${italic ? 'italic' : 'normal'};font-display:swap}`);
   fams.add(family);
