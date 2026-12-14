@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { notifyChat } from '@/lib/push';
-import { notifyChat } from '@/lib/push';
 
 export const dynamic = 'force-dynamic';
 type Ctx = { params: { id: string } };

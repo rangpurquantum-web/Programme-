@@ -13,7 +13,7 @@ export default function TeamChat({ programId }: { programId: string }) {
   const [unread, setUnread] = useState(0);
   const last = useRef(0);
   const openRef = useRef(false);
-  const busy = useRef(false);
+  const busyRef = useRef(false);
   const seen = useRef(false);
   const pull = useRef<() => Promise<void>>();
   const end = useRef<HTMLDivElement>(null);
@@ -78,8 +78,8 @@ export default function TeamChat({ programId }: { programId: string }) {
     let stop = false;
     let t: any;
     const run = async () => {
-      if (busy.current) return;
-      busy.current = true;
+      if (busyRef.current) return;
+      busyRef.current = true;
       try {
         const r = await fetch(`/api/programs/${programId}/chat?after=${last.current}`, { cache: 'no-store' });
         if (r.ok && !stop) {
@@ -93,7 +93,7 @@ export default function TeamChat({ programId }: { programId: string }) {
           seen.current = true;
         }
       } catch {}
-      busy.current = false;
+      busyRef.current = false;
     };
     pull.current = run;
     const loop = async () => {
