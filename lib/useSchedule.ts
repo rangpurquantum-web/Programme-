@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 export type Media = { kind: 'audio' | 'video'; name: string; url: string; dur: number };
-export type Step = { tag?: any; section?: string; sectionName?: string; media?: Media; audio?: { name: string; url: string; dur: number }; mode: 'end' | 'audio' | 'time'; secs: number };
+export type Step = { tag?: any; section?: string; sectionName?: string; loop?: boolean; media?: Media; audio?: { name: string; url: string; dur: number }; mode: 'end' | 'audio' | 'time'; secs: number };
 
 const mediaOf = (s: Step): Media | undefined => s.media || (s.audio ? { kind: 'audio', ...s.audio } : undefined);
 
@@ -47,8 +47,17 @@ export function useSchedule(ui: any, list: any[], patch: (b: any) => any, skew: 
         const dur = Math.max(1, Number((now.ui?.lowerSecs || []).find((c: any) => c.id === s.section)?.secs) || 8);
         const m = mediaOf(s);
         const key = m ? m.kind : null;
+        const loop = s.loop !== false && queue.length > 0; // a section keeps running unless switched off
         let tagsDone = false;
         let mediaDone = !m || s.mode === 'time';
+        const endNow = () => {
+          clearTimeout(t.current);
+          clearTimeout(t2.current);
+          if (cur.current?.tag) patch({ ui: { lower: { ...cur.current.tag, on: false } } });
+          if (key) patch({ ui: { [key]: null } });
+          cur.current = null;
+          run();
+        };
         const finish = () => {
           if (!tagsDone || !mediaDone) return;
           clearTimeout(t2.current);
@@ -59,12 +68,15 @@ export function useSchedule(ui: any, list: any[], patch: (b: any) => any, skew: 
         if (m && key) {
           const vol = typeof now.ui?.[key + 'Vol'] === 'number' ? now.ui[key + 'Vol'] : 1;
           patch({ ui: { [key]: { url: m.url, name: m.name, dur: m.dur, playing: true, off: 0, at: Date.now() + now.skew, vol, n: Date.now(), loop: false } } });
-          if (s.mode !== 'time' && m.dur > 0) t2.current = setTimeout(() => { mediaDone = true; finish(); }, (m.dur + 1.5) * 1000);
+          if (s.mode !== 'time' && m.dur > 0) t2.current = setTimeout(() => { mediaDone = true; if (loop) endNow(); else finish(); }, (m.dur + 1.5) * 1000);
           else mediaDone = true;
         }
         let q = 0;
         const next = () => {
-          if (q >= queue.length) { tagsDone = true; cur.current = { tag: null, key }; finish(); return; }
+          if (q >= queue.length) {
+            if (loop) q = 0;
+            else { tagsDone = true; cur.current = { tag: null, key }; finish(); return; }
+          }
           const tg = queue[q++];
           cur.current = { tag: tg, key };
           patch({ ui: { lower: { ...tg, on: true, n: Date.now() } } });

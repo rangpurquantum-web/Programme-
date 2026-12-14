@@ -23,6 +23,7 @@ export default function ScheduleBar({ sched, ui, list, patch }: { sched: any; ui
   const [mode, setMode] = useState<'end' | 'time'>('time');
   const [secs, setSecs] = useState('8');
   const [busy, setBusy] = useState(false);
+  const [loopSec, setLoopSec] = useState(true);
   const steps: Step[] = sched.steps;
   const audios: { name: string; url: string }[] = ui?.audioList || [];
   const videos: { name: string; url: string }[] = ui?.videoList || [];
@@ -40,7 +41,7 @@ export default function ScheduleBar({ sched, ui, list, patch }: { sched: any; ui
         if (it) media = { kind, name: it.name, url: it.url, dur: Math.ceil(await probe(it.url, kind)) };
       }
       setBusy(false);
-      save([...steps, { section: sec.id, sectionName: sec.name, media, mode: media && mode === 'end' ? 'end' : 'time', secs: 8 }]);
+      save([...steps, { section: sec.id, sectionName: sec.name, loop: loopSec, media, mode: media && mode === 'end' ? 'end' : 'time', secs: 8 }]);
       return;
     }
     const noTag = what === 'n';
@@ -90,7 +91,7 @@ export default function ScheduleBar({ sched, ui, list, patch }: { sched: any; ui
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 700 }}>{i + 1}. {s.section ? `📂 ${sections.find((c) => c.id === s.section)?.name || s.sectionName}` : s.tag ? s.tag.name : '(ট্যাগ ছাড়া)'}</div>
                   <div style={{ fontSize: 12, color: '#8b95b8' }}>
-                    {s.section ? `সেকশনের ${list.filter((x) => x.sec === s.section).length}টা ট্যাগ${s.media ? ` · ${s.media.kind === 'video' ? '🎬' : '🔊'} ${s.media.name}` : ''}` : <>
+                    {s.section ? `সেকশনের ${list.filter((x) => x.sec === s.section).length}টা ট্যাগ${s.loop !== false ? ' · 🔁 চলতেই থাকবে' : ''}${s.media ? ` · ${s.media.kind === 'video' ? '🎬' : '🔊'} ${s.media.name}` : ''}` : <>
                     {(s.media || s.audio) ? `${s.media?.kind === 'video' ? '🎬' : '🔊'} ${(s.media || s.audio)!.name} · ` : ''}{s.mode !== 'time' ? 'শেষ হলে' : `${s.secs} সেকেন্ড`}</>}
                   </div>
                 </div>
@@ -116,9 +117,20 @@ export default function ScheduleBar({ sched, ui, list, patch }: { sched: any; ui
               {audios.map((a, i) => <option key={'a' + i} value={'a' + i}>🔊 {a.name}</option>)}
               {videos.map((v, i) => <option key={'v' + i} value={'v' + i}>🎬 {v.name}</option>)}
             </select>
+            {what[0] === 's' && (
+              <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
+                <input type="checkbox" checked={loopSec} onChange={(e) => setLoopSec(e.target.checked)} style={{ width: 20, height: 20 }} />
+                <span>সেকশন চলতেই থাকবে (ঘুরে ঘুরে)</span>
+              </label>
+            )}
             {pick && (
               <select style={inp} value={mode} onChange={(e) => setMode(e.target.value as any)}>
-                {what[0] === 's' ? (
+                {what[0] === 's' && loopSec ? (
+                  <>
+                    <option value="end">অডিও/ভিডিও শেষ হলে পরের ধাপ (ততক্ষণ সেকশন ঘুরবে)</option>
+                    <option value="time">পরের ধাপে যাবে না, ⏹ না চাপা পর্যন্ত চলবে</option>
+                  </>
+                ) : what[0] === 's' ? (
                   <>
                     <option value="end">সেকশন আর অডিও/ভিডিও দুটোই শেষ হলে পরের ধাপ</option>
                     <option value="time">সেকশনের সব ট্যাগ শেষ হলে পরের ধাপ (অডিও/ভিডিও কেটে যাবে)</option>
