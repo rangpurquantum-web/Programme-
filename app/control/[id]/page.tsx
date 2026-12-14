@@ -12,6 +12,7 @@ import { usePlaySection } from '@/lib/usePlaySection';
 import { useSchedule } from '@/lib/useSchedule';
 import ScheduleBar from '@/components/ScheduleBar';
 import TeamChat from '@/components/TeamChat';
+import QuizTab from '@/components/QuizTab';
 import CopyTag from '@/components/CopyTag';
 import CameraPopup from '@/components/CameraPopup';
 
@@ -33,7 +34,7 @@ type P = {
   };
 };
 
-type Tab = 'main' | 'tags' | 'slides' | 'over' | 'audio' | 'video';
+type Tab = 'main' | 'tags' | 'slides' | 'over' | 'audio' | 'video' | 'quiz';
 
 const CSS = `
 .ctl{min-height:100vh;background:#0b1020;color:#fff;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;padding-bottom:96px}
@@ -182,6 +183,10 @@ export default function Control({ params }: { params: { id: string } }) {
       return;
     }
     clearTimeout(loopT.current);
+    if (activeTag === i && x?.look === 'quiz' && !lower?.reveal) {
+      patch({ ui: { lower: { ...lower, reveal: true } } }); // second tap shows the answer
+      return;
+    }
     if (activeTag === i) {
       patch({ ui: { lower: { ...lower, on: false } } });
       return;
@@ -302,6 +307,7 @@ export default function Control({ params }: { params: { id: string } }) {
   const tabs: [Tab, string, string][] = [
     ['main', '🎛', 'Main'],
     ['tags', '🏷', 'Tags'],
+    ['quiz', '❓', 'Quiz'],
     ['slides', '🖼', 'Slides'],
     ['over', '📢', 'Overlays'],
     ['audio', '🎵', 'Audio'],
@@ -409,6 +415,7 @@ export default function Control({ params }: { params: { id: string } }) {
           </>
         )}
 
+        {tab === 'quiz' && <QuizTab ui={ui} patch={patch} before={() => { stopPlay(false); sched.stop(false); clearTimeout(timer.current); clearTimeout(loopT.current); loopTag.current = -1; }} />}
         {tab === 'audio' && <ControlAudio ui={ui} patch={patch} skew={skew} />}
         {tab === 'video' && <ControlVideo ui={ui} patch={patch} skew={skew} />}
         {tab === 'over' && (

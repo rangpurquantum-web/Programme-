@@ -50,17 +50,19 @@ const CSS = `
 export default function TagEditModal({
   init,
   live,
+  lock,
   onSave,
   onDelete,
   onClose,
 }: {
   init: any | null;
   live?: boolean;
+  lock?: string;
   onSave: (cfg: any) => void;
   onDelete?: () => void;
   onClose: () => void;
 }) {
-  const [f, setF] = useState<any>(() => ({ ...DEF, ...(init || {}), look: init ? typeOf(init) : 'classic', code: stripFontLinks(String((init || {}).code || '')) }));
+  const [f, setF] = useState<any>(() => ({ ...DEF, ...(init || {}), look: init ? typeOf(init) : lock || 'classic', code: stripFontLinks(String((init || {}).code || '')) }));
   const [err, setErr] = useState('');
   const set = (k: string, v: any) => setF((o: any) => ({ ...o, [k]: v }));
 
@@ -78,6 +80,24 @@ export default function TagEditModal({
       setErr('সময় দিন (মিনিট বা সেকেন্ড)।');
       return;
     }
+    let quiz: any = {};
+    if (look === 'quiz') {
+      const qt = f.qtype || 'choice';
+      if (qt === 'choice') {
+        const raw: string[] = [0, 1, 2, 3].map((i) => String((f.opts || [])[i] || '').trim());
+        const sel = Number(f.ans) || 0;
+        if (!raw[sel]) { setErr('সঠিক উত্তরের অপশনটা ফাঁকা।'); return; }
+        const opts = raw.filter(Boolean);
+        if (opts.length < 2) { setErr('কমপক্ষে ২টা অপশন দিন।'); return; }
+        quiz = { qtype: qt, opts, ans: raw.slice(0, sel).filter(Boolean).length };
+      } else if (qt === 'tf') {
+        quiz = { qtype: qt, opts: [], ans: Number(f.ans) === 1 ? 1 : 0 };
+      } else {
+        const a = String(f.ans || '').trim();
+        if (!a) { setErr('উত্তর লিখুন।'); return; }
+        quiz = { qtype: qt, opts: [], ans: a };
+      }
+    }
     const name = String(f.name || '').trim();
     if (!name) {
       setErr('Name is required.');
@@ -93,15 +113,16 @@ export default function TagEditModal({
           : String(f.details || '').trim(),
       code: isCode ? stripFontLinks(f.code || '') : '',
       ...(look === 'timer' ? { tsec } : {}),
+      ...quiz,
     };
     onSave(out);
   }
 
   const showSub = look === 'classic' || look === 'light' || look === 'event' || look === 'topic' || look === 'rings';
   const showDetails = look === 'classic' || look === 'event' || look === 'topic';
-  const showC1 = look === 'words' || look === 'topic' || look === 'rings' || look === 'timer';
-  const showC2 = look === 'words' || look === 'event' || look === 'topic' || look === 'rings' || look === 'timer';
-  const phName = look === 'event' ? 'Course / event name' : look === 'topic' ? 'Topic (বিষয়)' : look === 'words' ? 'Heading' : look === 'timer' ? 'Headline (শিরোনাম)' : 'Name';
+  const showC1 = look === 'words' || look === 'topic' || look === 'rings' || look === 'timer' || look === 'quiz';
+  const showC2 = look === 'words' || look === 'event' || look === 'topic' || look === 'rings' || look === 'timer' || look === 'quiz';
+  const phName = look === 'event' ? 'Course / event name' : look === 'topic' ? 'Topic (বিষয়)' : look === 'words' ? 'Heading' : look === 'timer' ? 'Headline (শিরোনাম)' : look === 'quiz' ? 'প্রশ্ন' : 'Name';
   const phSub = look === 'event' ? 'First info line (e.g. date)' : look === 'topic' ? 'Speaker (আলোচক)' : look === 'classic' ? 'Title or date' : 'Small text below';
   const phDet =
     look === 'event'
@@ -114,14 +135,18 @@ export default function TagEditModal({
     <div className="tm-ov" onClick={onClose}>
       <style>{CSS}</style>
       <div className="tm-card" onClick={(e) => e.stopPropagation()}>
-        <h3>{init ? 'Edit tag' : 'New tag'}</h3>
+        <h3>{lock === 'quiz' ? (init ? 'প্রশ্ন বদলান' : 'নতুন প্রশ্ন') : init ? 'Edit tag' : 'New tag'}</h3>
 
-        <label>Style</label>
-        <select value={look} onChange={(e) => set('look', e.target.value)}>
-          {TYPES.map(([v, t]) => (
-            <option key={v} value={v}>{t}</option>
-          ))}
-        </select>
+        {!lock && (
+          <>
+            <label>Style</label>
+            <select value={look} onChange={(e) => set('look', e.target.value)}>
+              {TYPES.map(([v, t]) => (
+                <option key={v} value={v}>{t}</option>
+              ))}
+            </select>
+          </>
+        )}
 
         <label>{isCode ? 'Name (shown on the button)' : phName}</label>
         <input type="text" value={f.name} onChange={(e) => set('name', e.target.value)} />
@@ -140,6 +165,45 @@ export default function TagEditModal({
               <input type="number" min={0} placeholder="মিনিট" value={f.tm ?? ''} onChange={(e) => set('tm', e.target.value)} />
               <input type="number" min={0} max={59} placeholder="সেকেন্ড" value={f.ts ?? ''} onChange={(e) => set('ts', e.target.value)} />
             </div>
+          </>
+        )}
+        {look === 'quiz' && (
+          <>
+            <label>প্রশ্নের ধরন</label>
+            <select value={f.qtype || 'choice'} onChange={(e) => setF((o: any) => ({ ...o, qtype: e.target.value, ans: e.target.value === 'text' ? '' : 0 }))}>
+              <option value="choice">মাল্টিপল চয়েস</option>
+              <option value="tf">সত্য / মিথ্যা</option>
+              <option value="text">লিখিত (এক কথায় উত্তর)</option>
+            </select>
+            {(f.qtype || 'choice') === 'choice' && (
+              <>
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i}>
+                    <label>অপশন {['ক', 'খ', 'গ', 'ঘ'][i]}</label>
+                    <input type="text" value={(f.opts || [])[i] || ''} onChange={(e) => { const o = [...(f.opts || [])]; while (o.length < 4) o.push(''); o[i] = e.target.value; set('opts', o); }} />
+                  </div>
+                ))}
+                <label>সঠিক উত্তর</label>
+                <select value={Number(f.ans) || 0} onChange={(e) => set('ans', Number(e.target.value))}>
+                  {['ক', 'খ', 'গ', 'ঘ'].map((l, i) => <option key={i} value={i}>{l}</option>)}
+                </select>
+              </>
+            )}
+            {f.qtype === 'tf' && (
+              <>
+                <label>সঠিক উত্তর</label>
+                <select value={Number(f.ans) === 1 ? 1 : 0} onChange={(e) => set('ans', Number(e.target.value))}>
+                  <option value={0}>সত্য</option>
+                  <option value={1}>মিথ্যা</option>
+                </select>
+              </>
+            )}
+            {f.qtype === 'text' && (
+              <>
+                <label>উত্তর</label>
+                <input type="text" value={typeof f.ans === 'string' ? f.ans : ''} onChange={(e) => set('ans', e.target.value)} />
+              </>
+            )}
           </>
         )}
         {look === 'topic' && (

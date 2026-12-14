@@ -3,6 +3,7 @@ import { parseFont } from '@/lib/gfont';
 import EventTag from './EventTag';
 import WordsTag from './WordsTag';
 import TimerTag from './TimerTag';
+import QuizTag from './QuizTag';
 
 const SC: Record<string, number> = { s: 0.7, m: 0.85, l: 1, xl: 1.2 };
 
@@ -85,7 +86,7 @@ function RingsTag({ c }: { c: any }) {
 
 export function pickTag(c: any, leaving: boolean) {
   const look = c.look;
-  if (look !== 'event' && look !== 'words' && look !== 'topic' && look !== 'rings' && look !== 'timer') return null;
+  if (look !== 'event' && look !== 'words' && look !== 'topic' && look !== 'rings' && look !== 'timer' && look !== 'quiz') return null;
   const fam = famOf(c);
   let el: any = null;
 
@@ -101,6 +102,8 @@ export function pickTag(c: any, leaving: boolean) {
     el = <EventTag title={c.name} lines={lines} secs={secs} c2={c.c2} size={c.size} fam={fam} />;
   } else if (look === 'words') {
     el = <WordsTag heading={c.name} details={c.details || ''} c1={c.c1} c2={c.c2} size={c.size} fam={fam} />;
+  } else if (look === 'quiz') {
+    el = <QuizTag c={c} fam={fam} />;
   } else if (look === 'timer') {
     el = <TimerTag c={c} fam={fam} />;
   } else if (look === 'topic') {
