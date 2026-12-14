@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { uploadToCloudinary } from '@/lib/cloudinaryUpload';
 
 type Msg = { id: string | number; name: string; text: string; created_at: string };
 
@@ -16,6 +17,12 @@ export default function TeamChat({ programId }: { programId: string }) {
   const seen = useRef(false);
   const pull = useRef<() => Promise<void>>();
   const end = useRef<HTMLDivElement>(null);
+  const [rec, setRec] = useState(false);
+  const [secs, setSecs] = useState(0);
+  const [busy, setBusy] = useState('');
+  const mr = useRef<MediaRecorder | null>(null);
+  const cancelled = useRef(false);
+  const tick = useRef<any>(null);
 
   useEffect(() => { setName(localStorage.getItem('pf_chat_name') || ''); }, []);
   useEffect(() => {
@@ -68,6 +75,44 @@ export default function TeamChat({ programId }: { programId: string }) {
     if (!open && !askName()) return;
     setOpen(!open);
   }
+  async function startRec() {
+    const n = askName();
+    if (!n) return;
+    if (!navigator.mediaDevices || typeof MediaRecorder === 'undefined') { setBusy('এই ব্রাউজারে ভয়েস রেকর্ড হবে না'); return; }
+    let stream: MediaStream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { setBusy('মাইক্রোফোনের অনুমতি দিন'); return; }
+    const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported(m)) || '';
+    const r = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    const chunks: Blob[] = [];
+    cancelled.current = false;
+    r.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    r.onstop = async () => {
+      stream.getTracks().forEach((x) => x.stop());
+      clearInterval(tick.current);
+      setRec(false);
+      if (cancelled.current || !chunks.length) return;
+      const type = r.mimeType || mime || 'audio/webm';
+      const file = new File([new Blob(chunks, { type })], `voice.${type.includes('mp4') ? 'm4a' : 'webm'}`, { type });
+      try {
+        setBusy('ভয়েস পাঠানো হচ্ছে…');
+        const url = await uploadToCloudinary(file, () => {});
+        await fetch(`/api/programs/${programId}/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: n, text: 'voice::' + url }) });
+        setBusy('');
+        pull.current?.();
+      } catch { setBusy('ভয়েস পাঠানো যায়নি'); }
+    };
+    mr.current = r;
+    r.start();
+    setSecs(0);
+    setRec(true);
+    tick.current = setInterval(() => setSecs((s) => { if (s >= 179) r.state !== 'inactive' && r.stop(); return s + 1; }), 1000);
+  }
+  function stopRec(send: boolean) {
+    cancelled.current = !send;
+    if (mr.current && mr.current.state !== 'inactive') mr.current.stop();
+  }
+  useEffect(() => () => { cancelled.current = true; clearInterval(tick.current); if (mr.current && mr.current.state !== 'inactive') mr.current.stop(); }, []);
+
   async function send() {
     const body = text.trim();
     const n = askName();
@@ -107,7 +152,11 @@ export default function TeamChat({ programId }: { programId: string }) {
                   <div key={m.id} style={{ display: 'flex', justifyContent: mine ? 'flex-end' : 'flex-start', marginBottom: 8 }}>
                     <div style={{ maxWidth: '80%', padding: '8px 12px', borderRadius: 14, background: mine ? '#f5c04a' : '#1b2340', color: mine ? '#111' : '#fff' }}>
                       {!mine && <div style={{ fontSize: 12, fontWeight: 700, color: '#f5c04a', marginBottom: 2 }}>{m.name}</div>}
-                      <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{m.text}</div>
+                      {m.text.startsWith('voice::') ? (
+                        <audio controls preload="none" src={m.text.slice(7)} style={{ width: 'min(62vw, 250px)', height: 36 }} />
+                      ) : (
+                        <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{m.text}</div>
+                      )}
                       <div style={{ fontSize: 11, opacity: 0.6, textAlign: 'right', marginTop: 2 }}>
                         {new Date(m.created_at).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' })}
                       </div>
@@ -117,16 +166,26 @@ export default function TeamChat({ programId }: { programId: string }) {
               })}
               <div ref={end} />
             </div>
-            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-              <input
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') send(); }}
-                placeholder="মেসেজ লিখুন…"
-                style={{ flex: 1, padding: 12, fontSize: 16, borderRadius: 10, border: '1px solid #2a3560', background: '#0b1020', color: '#fff' }}
-              />
-              <button onClick={send} style={{ padding: '0 18px', borderRadius: 10, border: 0, background: '#f5c04a', color: '#111', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>পাঠান</button>
-            </div>
+            {busy && <div style={{ color: '#f5c04a', fontSize: 13, marginTop: 6 }}>{busy}</div>}
+            {rec ? (
+              <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'center' }}>
+                <span style={{ flex: 1, color: '#ff4d4d', fontWeight: 700 }}>● রেকর্ড হচ্ছে {Math.floor(secs / 60)}:{String(secs % 60).padStart(2, '0')}</span>
+                <button onClick={() => stopRec(false)} style={{ padding: '12px 16px', borderRadius: 10, border: 0, background: '#2a3560', color: '#fff', fontSize: 16, cursor: 'pointer' }}>✕</button>
+                <button onClick={() => stopRec(true)} style={{ padding: '12px 18px', borderRadius: 10, border: 0, background: '#f5c04a', color: '#111', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>পাঠান</button>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                <button aria-label="Voice message" onClick={startRec} style={{ padding: '0 14px', borderRadius: 10, border: 0, background: '#1b2340', color: '#fff', fontSize: 20, cursor: 'pointer' }}>🎤</button>
+                <input
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') send(); }}
+                  placeholder="মেসেজ লিখুন…"
+                  style={{ flex: 1, minWidth: 0, padding: 12, fontSize: 16, borderRadius: 10, border: '1px solid #2a3560', background: '#0b1020', color: '#fff' }}
+                />
+                <button onClick={send} style={{ padding: '0 18px', borderRadius: 10, border: 0, background: '#f5c04a', color: '#111', fontWeight: 700, fontSize: 16, cursor: 'pointer' }}>পাঠান</button>
+              </div>
+            )}
           </div>
         </div>
       )}
