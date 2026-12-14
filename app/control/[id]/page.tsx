@@ -11,6 +11,7 @@ import TagSections from '@/components/TagSections';
 import { usePlaySection } from '@/lib/usePlaySection';
 import { useSchedule } from '@/lib/useSchedule';
 import ScheduleBar from '@/components/ScheduleBar';
+import TeamChat from '@/components/TeamChat';
 import CopyTag from '@/components/CopyTag';
 import CameraPopup from '@/components/CameraPopup';
 
@@ -474,6 +475,7 @@ export default function Control({ params }: { params: { id: string } }) {
           </button>
         ))}
       </nav>
+      <TeamChat programId={params.id} />
     </main>
   );
 }
