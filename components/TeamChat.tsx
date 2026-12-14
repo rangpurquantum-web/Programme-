@@ -23,6 +23,50 @@ export default function TeamChat({ programId }: { programId: string }) {
   const mr = useRef<MediaRecorder | null>(null);
   const cancelled = useRef(false);
   const tick = useRef<any>(null);
+  const [push, setPush] = useState<'na' | 'off' | 'on' | 'denied'>('na');
+
+  const key64 = (s: string) => {
+    const p = '='.repeat((4 - (s.length % 4)) % 4);
+    const raw = atob((s + p).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(raw, (ch) => ch.charCodeAt(0));
+  };
+  const saveSub = async (sub: PushSubscription, n: string) => {
+    await fetch(`/api/programs/${programId}/push`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: n, sub: sub.toJSON() }) });
+  };
+  useEffect(() => {
+    (async () => {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+      if (Notification.permission === 'denied') { setPush('denied'); return; }
+      const reg = await navigator.serviceWorker.ready;
+      setPush((await reg.pushManager.getSubscription()) ? 'on' : 'off');
+    })().catch(() => {});
+  }, []);
+  // keep the saved name up to date so you are not notified about your own messages
+  useEffect(() => {
+    if (push !== 'on' || !name) return;
+    navigator.serviceWorker.ready.then((reg) => reg.pushManager.getSubscription()).then((s) => s && saveSub(s, name)).catch(() => {});
+  }, [push, name]);
+  async function togglePush() {
+    try {
+      const n = askName();
+      if (!n) return;
+      const reg = await navigator.serviceWorker.ready;
+      const cur = await reg.pushManager.getSubscription();
+      if (cur) {
+        await fetch(`/api/programs/${programId}/push`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: cur.endpoint }) });
+        await cur.unsubscribe();
+        setPush('off');
+        return;
+      }
+      if ((await Notification.requestPermission()) !== 'granted') { setPush('denied'); return; }
+      const { key } = await (await fetch('/api/push/key', { cache: 'no-store' })).json();
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key64(key) });
+      await saveSub(sub, n);
+      setPush('on');
+    } catch {
+      setBusy('নোটিফিকেশন চালু করা যায়নি');
+    }
+  }
 
   useEffect(() => { setName(localStorage.getItem('pf_chat_name') || ''); }, []);
   useEffect(() => {
@@ -141,6 +185,13 @@ export default function TeamChat({ programId }: { programId: string }) {
           <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', height: '75vh', display: 'flex', flexDirection: 'column', background: '#141b34', color: '#fff', borderRadius: '18px 18px 0 0', padding: 14, boxSizing: 'border-box' }}>
             <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
               <b style={{ flex: 1, fontSize: 17 }}>💬 টিম চ্যাট</b>
+              {push !== 'na' && (
+                <button
+                  aria-label="Notifications"
+                  onClick={push === 'denied' ? () => setBusy('ব্রাউজারের সেটিংস থেকে এই সাইটের নোটিফিকেশন অনুমতি দিন') : togglePush}
+                  style={{ border: 0, background: 'none', fontSize: 18, padding: '4px 8px', cursor: 'pointer', opacity: push === 'on' ? 1 : 0.45 }}
+                >{push === 'on' ? '🔔' : '🔕'}</button>
+              )}
               <button onClick={() => askName(true)} style={{ border: 0, background: 'none', color: '#8b95b8', fontSize: 13, cursor: 'pointer' }}>{name} ✏️</button>
               <button onClick={() => setOpen(false)} style={{ border: 0, background: 'none', color: '#8b95b8', fontSize: 18, padding: '4px 8px', cursor: 'pointer' }}>✕</button>
             </div>

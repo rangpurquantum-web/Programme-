@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { notifyChat } from '@/lib/push';
+import { notifyChat } from '@/lib/push';
 
 export const dynamic = 'force-dynamic';
 type Ctx = { params: { id: string } };
@@ -48,5 +50,7 @@ export async function POST(req: Request, { params }: Ctx) {
   const pool = await ready();
   const r = await pool.query('INSERT INTO chat_messages (program_id, name, text) VALUES ($1, $2, $3) RETURNING id, name, text, created_at', [params.id, name, text]);
   if (Math.random() < 0.05) await pool.query("DELETE FROM chat_messages WHERE created_at < now() - interval '7 days'").catch(() => {});
+  // tell the others; a failed notification must never break sending
+  await Promise.race([notifyChat(params.id, name, text).catch(() => {}), new Promise((res) => setTimeout(res, 5000))]);
   return NextResponse.json(r.rows[0]);
 }
