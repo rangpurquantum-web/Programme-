@@ -22,6 +22,7 @@ const clock = (s: number) =>
 
 export default function CameraPanel() {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const roomRef = useRef<Room | null>(null);
   const vTrack = useRef<LocalVideoTrack | null>(null);
   const aTrack = useRef<LocalAudioTrack | null>(null);
@@ -72,6 +73,26 @@ export default function CameraPanel() {
       }
     } catch {}
     setZoom(null);
+  }
+
+  async function toggleFs() {
+    const box: any = boxRef.current;
+    const v: any = videoRef.current;
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+        try { (screen.orientation as any)?.unlock?.(); } catch {}
+        return;
+      }
+      if (box?.requestFullscreen) {
+        await box.requestFullscreen();
+        try { await (screen.orientation as any)?.lock?.('landscape'); } catch {}
+      } else if (v?.webkitEnterFullscreen) {
+        v.webkitEnterFullscreen();
+      }
+    } catch {
+      setMsg('ফুল স্ক্রিন করা যায়নি');
+    }
   }
 
   async function applyZoom(v: number) {
@@ -184,6 +205,8 @@ export default function CameraPanel() {
         .cp{display:flex;flex-direction:column;gap:12px}
         .cp .vid{position:relative;aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden;border:1px solid #1f2640}
         .cp .vid video{transform:none !important;width:100%;height:100%;object-fit:contain;background:#000}
+        .cp .vid .fs{position:absolute;bottom:8px;right:8px;width:38px;height:38px;padding:0;border:0;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font-size:20px;line-height:1;cursor:pointer}
+        .cp .vid:fullscreen{aspect-ratio:auto;width:100vw;height:100vh;border:0;border-radius:0}
         .cp .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#71717a;font-size:14px}
         .cp .bd{position:absolute;top:8px;left:8px;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;background:rgba(0,0,0,.6);color:#fff}
         .cp .bd.live{background:#dc2626}
@@ -204,11 +227,12 @@ export default function CameraPanel() {
         .cp .off{background:#7f1d1d!important}
       `}</style>
 
-      <div className="vid">
+      <div className="vid" ref={boxRef}>
         <video ref={videoRef} autoPlay muted playsInline />
         {!camOn && <div className="ph">ক্যামেরা বন্ধ আছে</div>}
         {camOn && <span className={`bd ${live ? 'live' : ''}`}>{live ? '● LIVE' : 'প্রিভিউ'}</span>}
         {live && <span className="tm">{clock(secs)}</span>}
+        {camOn && <button className="fs" onClick={toggleFs} aria-label="Fullscreen">⛶</button>}
       </div>
 
       {msg && <div className="msg">{msg}</div>}
