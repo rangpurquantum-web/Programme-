@@ -8,7 +8,7 @@ export function GET() {
     start_url: '/control',
     scope: '/control',
     display: 'standalone',
-    orientation: 'portrait',
+    orientation: 'any',
     background_color: '#0b1020',
     theme_color: '#0b1020',
     icons: [
