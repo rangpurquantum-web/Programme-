@@ -1,7 +1,7 @@
 const { app, BrowserWindow, screen } = require('electron');
 
 const BASE = 'https://programflow.vercel.app';
-const CONTROL_URL = BASE;   // ল্যাপটপের কন্ট্রোল পেজ
+const CONTROL_URL = 'https://programflow.vercel.app/control/36e38321-243b-4406-80e8-38f26816e3d2';
 const DISPLAY_URL = BASE;   // দর্শকের ডিসপ্লে পেজ
 
 const webPrefs = { autoplayPolicy: 'no-user-gesture-required' };
