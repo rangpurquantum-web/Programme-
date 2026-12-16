@@ -1,26 +1,50 @@
-const { app, BrowserWindow, shell } = require('electron');
+const { app, BrowserWindow, screen } = require('electron');
 
-const APP_URL = 'https://programflow.vercel.app';
+const BASE = 'https://programflow.vercel.app';
+const CONTROL_URL = BASE;   // ল্যাপটপের কন্ট্রোল পেজ
+const DISPLAY_URL = BASE;   // দর্শকের ডিসপ্লে পেজ
 
-function createWindow() {
+const webPrefs = { autoplayPolicy: 'no-user-gesture-required' };
+
+function openDisplay(bounds) {
   const win = new BrowserWindow({
-    width: 1280,
-    height: 800,
+    x: bounds.x,
+    y: bounds.y,
+    width: bounds.width,
+    height: bounds.height,
+    fullscreen: true,
     autoHideMenuBar: true,
-    webPreferences: {
-      contextIsolation: true,
-      autoplayPolicy: 'no-user-gesture-required',
-    },
+    title: 'ProgramFlow - Display',
+    webPreferences: webPrefs
   });
-  win.loadURL(APP_URL);
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (!url.startsWith(APP_URL)) {
-      shell.openExternal(url);
-      return { action: 'deny' };
-    }
-    return { action: 'allow' };
-  });
+  win.loadURL(DISPLAY_URL);
+  return win;
 }
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  const primary = screen.getPrimaryDisplay();
+  const external = screen.getAllDisplays().find(d => d.id !== primary.id);
+
+  if (external) {
+    // প্রজেক্টর আছে: প্রজেক্টরে Display, ল্যাপটপে Control
+    openDisplay(external.bounds);
+
+    const control = new BrowserWindow({
+      x: primary.bounds.x,
+      y: primary.bounds.y,
+      width: 1280,
+      height: 800,
+      autoHideMenuBar: true,
+      title: 'ProgramFlow - Control',
+      webPreferences: webPrefs
+    });
+    control.loadURL(CONTROL_URL);
+    control.webContents.setAudioMuted(true);
+    control.on('closed', () => app.quit());
+  } else {
+    // প্রজেক্টর নেই: শুধু Display ফুলস্ক্রিনে
+    openDisplay(primary.bounds);
+  }
+});
+
 app.on('window-all-closed', () => app.quit());
