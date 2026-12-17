@@ -47,7 +47,7 @@ function hideControlUI(win) {
           if (box) box.style.display = 'none';
         }
       });
-      document.querySelectorAll('iframe,[class*=preview i],[id*=preview i]').forEach(el => {
+      document.querySelectorAll('iframe:not([title="Web"]),[class*=preview i],[id*=preview i]').forEach(el => {
         el.style.display = 'none';
       });
     };
