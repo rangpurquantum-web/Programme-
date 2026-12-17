@@ -1,8 +1,12 @@
 'use client';
 import { useEffect, useState } from 'react';
+import type { SyntheticEvent } from 'react';
 
 const KEY = 'pf_web_saved';
 type Item = { n: string; u: string };
+
+const AUDIO_EXT = /\.(mp3|m4a|wav|ogg|aac|opus|flac)(\?|#|$)/i;
+const VIDEO_EXT = /\.(mp4|webm|mov|m4v)(\?|#|$)/i;
 
 function embedOf(u: string): string | null {
   try {
@@ -29,7 +33,7 @@ function ncDownload(u: string): string | null {
   return null;
 }
 
-export default function WebTab() {
+export default function WebTab({ ui, patch, skew }: { ui: any; patch: (b: any) => any; skew: number }) {
   const [text, setText] = useState('');
   const [url, setUrl] = useState('');
   const [direct, setDirect] = useState(false);
@@ -37,6 +41,7 @@ export default function WebTab() {
   const [bad, setBad] = useState(false);
   const [saved, setSaved] = useState<Item[]>([]);
   const [name, setName] = useState('');
+  const [toLive, setToLive] = useState(true);
 
   useEffect(() => {
     try {
@@ -53,7 +58,7 @@ export default function WebTab() {
   };
   const openUrl = (u: string) => {
     setText(u);
-    setAsVideo(false);
+    setAsVideo(VIDEO_EXT.test(u));
     setBad(false);
     setDirect(false);
     setUrl(u);
@@ -70,16 +75,55 @@ export default function WebTab() {
 
   const emb = url ? embedOf(url) : null;
   const nc = url && !emb ? ncDownload(url) : null;
-  const viaProxy = !!url && !emb && !nc && !direct;
+  const file = nc || (url && !emb && (AUDIO_EXT.test(url) || VIDEO_EXT.test(url)) ? url : null);
+  const viaProxy = !!url && !emb && !file && !direct;
   const src = emb || (direct ? url : '/api/proxy?url=' + encodeURIComponent(url));
   const box = { width: '100%', boxSizing: 'border-box' as const, padding: 12, fontSize: 16, borderRadius: 10, border: '1px solid #2a3560', background: '#0b1020', color: '#fff', marginBottom: 8 };
   const lnk = { display: 'block', color: '#f5c04a', marginBottom: 8 };
   const isSaved = saved.some((s) => s.u === url);
+  const onAir = !!(ui?.audio?.web || ui?.video?.web);
+
+  // এখানকার প্লেয়ারের অবস্থা লাইভ স্ক্রিনে পাঠায়
+  const send = (e: SyntheticEvent<HTMLMediaElement>) => {
+    const el = e.currentTarget;
+    if (!toLive || !file) return;
+    const kind = asVideo ? 'video' : 'audio';
+    const other = asVideo ? 'audio' : 'video';
+    const cur = ui?.[kind];
+    const same = cur?.url === file;
+    if (!same && el.paused) return;
+    const vol = same ? cur.vol : ui?.[kind + 'Vol'];
+    patch({
+      ui: {
+        [kind]: {
+          url: file,
+          name: saved.find((s) => s.u === url)?.n || (asVideo ? 'Web ভিডিও' : 'Web অডিও'),
+          dur: isFinite(el.duration) ? Math.ceil(el.duration) : 0,
+          playing: !el.paused,
+          off: el.currentTime,
+          at: Date.now() + skew,
+          vol: typeof vol === 'number' ? vol : 1,
+          n: same ? cur.n : Date.now(),
+          loop: false,
+          web: true,
+        },
+        ...(ui?.[other]?.web ? { [other]: null } : {}),
+      },
+    });
+  };
+
+  const stopLive = () => {
+    patch({ ui: { ...(ui?.audio?.web ? { audio: null } : {}), ...(ui?.video?.web ? { video: null } : {}) } });
+  };
 
   return (
     <>
       <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && go()} placeholder="ওয়েবসাইটের ঠিকানা" style={box} />
       <button className="b s" style={{ width: '100%', marginBottom: 8 }} onClick={go}>খুলুন</button>
+
+      {onAir && (
+        <button className="b s d" style={{ width: '100%', marginBottom: 8 }} onClick={stopLive}>⏹ লাইভ থেকে বন্ধ করুন</button>
+      )}
 
       {saved.length > 0 && (
         <div style={{ marginBottom: 10 }}>
@@ -102,23 +146,26 @@ export default function WebTab() {
         </div>
       )}
 
-      {url && nc && (
+      {file && (
         <>
+          <button className={`b s ${toLive ? 'on' : ''}`} style={{ width: '100%', marginBottom: 8 }} onClick={() => setToLive(!toLive)}>
+            📡 লাইভে পাঠানো: {toLive ? 'ON' : 'OFF'}
+          </button>
           {asVideo ? (
-            <video key={'v' + nc} src={nc} controls playsInline onError={() => setBad(true)} style={{ width: '100%', borderRadius: 12, background: '#000', marginBottom: 8 }} />
+            <video key={'v' + file} src={file} controls playsInline onPlay={send} onPause={send} onSeeked={send} onError={() => setBad(true)} style={{ width: '100%', borderRadius: 12, background: '#000', marginBottom: 8 }} />
           ) : (
-            <audio key={'a' + nc} src={nc} controls preload="metadata" onError={() => setBad(true)} style={{ width: '100%', marginBottom: 8 }} />
+            <audio key={'a' + file} src={file} controls preload="metadata" onPlay={send} onPause={send} onSeeked={send} onError={() => setBad(true)} style={{ width: '100%', marginBottom: 8 }} />
           )}
           {bad && <div style={{ color: '#ff8a8a', marginBottom: 8 }}>ফাইল চালানো যায়নি। শেয়ারে পাসওয়ার্ড থাকতে পারে, বা এটা ফোল্ডার শেয়ার।</div>}
           <button className="b s" style={{ width: '100%', marginBottom: 8 }} onClick={() => { setBad(false); setAsVideo(!asVideo); }}>
             {asVideo ? 'অডিও প্লেয়ারে চালান' : 'ভিডিও প্লেয়ারে চালান'}
           </button>
-          <a href={nc} target="_blank" rel="noreferrer" style={lnk}>ফাইল ডাউনলোড করুন</a>
+          <a href={file} target="_blank" rel="noreferrer" style={lnk}>ফাইল ডাউনলোড করুন</a>
           <a href={url} target="_blank" rel="noreferrer" style={lnk}>ব্রাউজারে পেজ খুলুন</a>
         </>
       )}
 
-      {url && !nc && (
+      {url && !file && (
         <>
           <button className="b s" style={{ width: '100%', marginBottom: 8 }} onClick={() => setDirect(!direct)}>
             {direct ? 'প্রক্সি মোডে খুলুন' : 'সরাসরি মোডে খুলুন'}

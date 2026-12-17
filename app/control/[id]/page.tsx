@@ -456,7 +456,7 @@ export default function Control({ params }: { params: { id: string } }) {
           </>
         )}
 
-        <div style={{ display: tab === 'web' ? 'block' : 'none' }}><WebTab /></div>
+        <div style={{ display: tab === 'web' ? 'block' : 'none' }}><WebTab ui={ui} patch={patch} skew={skew} /></div>
         {tab === 'quiz' && <QuizTab ui={ui} patch={patch} before={() => { stopPlay(false); sched.stop(false); clearTimeout(timer.current); clearTimeout(loopT.current); loopTag.current = -1; }} />}
         {tab === 'audio' && <ControlAudio ui={ui} patch={patch} skew={skew} />}
         {tab === 'video' && <ControlVideo ui={ui} patch={patch} skew={skew} />}
