@@ -15,28 +15,61 @@ function embedOf(u: string): string | null {
   return null;
 }
 
+// Nextcloud পাবলিক শেয়ার লিংক -> সরাসরি ফাইলের লিংক
+function ncDownload(u: string): string | null {
+  try {
+    const x = new URL(u);
+    const m = /^(.*?)\/(?:index\.php\/)?s\/([A-Za-z0-9]+)/.exec(x.pathname);
+    if (!m) return null;
+    return x.origin + m[1] + '/index.php/s/' + m[2] + '/download';
+  } catch {}
+  return null;
+}
+
 export default function WebTab() {
   const [text, setText] = useState('');
   const [url, setUrl] = useState('');
   const [direct, setDirect] = useState(false);
+  const [asVideo, setAsVideo] = useState(false);
+  const [bad, setBad] = useState(false);
   const go = () => {
     const t = text.trim();
-    if (t) setUrl(/^https?:\/\//i.test(t) ? t : 'https://' + t);
+    if (!t) return;
+    setAsVideo(false);
+    setBad(false);
+    setUrl(/^https?:\/\//i.test(t) ? t : 'https://' + t);
   };
   const emb = url ? embedOf(url) : null;
-  const viaProxy = !!url && !emb && !direct;
+  const nc = url && !emb ? ncDownload(url) : null;
+  const viaProxy = !!url && !emb && !nc && !direct;
   const src = emb || (direct ? url : '/api/proxy?url=' + encodeURIComponent(url));
   const box = { width: '100%', boxSizing: 'border-box' as const, padding: 12, fontSize: 16, borderRadius: 10, border: '1px solid #2a3560', background: '#0b1020', color: '#fff', marginBottom: 8 };
+  const lnk = { display: 'block', color: '#f5c04a', marginBottom: 8 };
   return (
     <>
       <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && go()} placeholder="ওয়েবসাইটের ঠিকানা" style={box} />
       <button className="b s" style={{ width: '100%', marginBottom: 8 }} onClick={go}>খুলুন</button>
-      {url && (
+      {url && nc && (
+        <>
+          {asVideo ? (
+            <video key={'v' + nc} src={nc} controls playsInline onError={() => setBad(true)} style={{ width: '100%', borderRadius: 12, background: '#000', marginBottom: 8 }} />
+          ) : (
+            <audio key={'a' + nc} src={nc} controls preload="metadata" onError={() => setBad(true)} style={{ width: '100%', marginBottom: 8 }} />
+          )}
+          {bad && <div style={{ color: '#ff8a8a', marginBottom: 8 }}>ফাইল চালানো যায়নি। শেয়ারে পাসওয়ার্ড থাকতে পারে, বা এটা ফোল্ডার শেয়ার।</div>}
+          <button className="b s" style={{ width: '100%', marginBottom: 8 }} onClick={() => { setBad(false); setAsVideo(!asVideo); }}>
+            {asVideo ? 'অডিও প্লেয়ারে চালান' : 'ভিডিও প্লেয়ারে চালান'}
+          </button>
+          <a href={nc} target="_blank" rel="noreferrer" style={lnk}>ফাইল ডাউনলোড করুন</a>
+          <a href={url} target="_blank" rel="noreferrer" style={lnk}>ব্রাউজারে পেজ খুলুন</a>
+        </>
+      )}
+      {url && !nc && (
         <>
           <button className="b s" style={{ width: '100%', marginBottom: 8 }} onClick={() => setDirect(!direct)}>
             {direct ? 'প্রক্সি মোডে খুলুন' : 'সরাসরি মোডে খুলুন'}
           </button>
-          <a href={url} target="_blank" rel="noreferrer" style={{ display: 'block', color: '#f5c04a', marginBottom: 8 }}>পেজ না এলে এখানে চেপে ব্রাউজারে খুলুন</a>
+          <a href={url} target="_blank" rel="noreferrer" style={lnk}>পেজ না এলে এখানে চেপে ব্রাউজারে খুলুন</a>
           <iframe
             key={src}
             src={src}
