@@ -1,5 +1,8 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+
+const KEY = 'pf_web_saved';
+type Item = { n: string; u: string };
 
 function embedOf(u: string): string | null {
   try {
@@ -32,23 +35,73 @@ export default function WebTab() {
   const [direct, setDirect] = useState(false);
   const [asVideo, setAsVideo] = useState(false);
   const [bad, setBad] = useState(false);
-  const go = () => {
-    const t = text.trim();
-    if (!t) return;
+  const [saved, setSaved] = useState<Item[]>([]);
+  const [name, setName] = useState('');
+
+  useEffect(() => {
+    try {
+      const j = JSON.parse(localStorage.getItem(KEY) || '[]');
+      if (Array.isArray(j)) setSaved(j);
+    } catch {}
+  }, []);
+
+  const store = (l: Item[]) => {
+    setSaved(l);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(l));
+    } catch {}
+  };
+  const openUrl = (u: string) => {
+    setText(u);
     setAsVideo(false);
     setBad(false);
-    setUrl(/^https?:\/\//i.test(t) ? t : 'https://' + t);
+    setDirect(false);
+    setUrl(u);
   };
+  const go = () => {
+    const t = text.trim();
+    if (t) openUrl(/^https?:\/\//i.test(t) ? t : 'https://' + t);
+  };
+  const save = () => {
+    if (!url) return;
+    store([...saved.filter((s) => s.u !== url), { n: name.trim() || url, u: url }]);
+    setName('');
+  };
+
   const emb = url ? embedOf(url) : null;
   const nc = url && !emb ? ncDownload(url) : null;
   const viaProxy = !!url && !emb && !nc && !direct;
   const src = emb || (direct ? url : '/api/proxy?url=' + encodeURIComponent(url));
   const box = { width: '100%', boxSizing: 'border-box' as const, padding: 12, fontSize: 16, borderRadius: 10, border: '1px solid #2a3560', background: '#0b1020', color: '#fff', marginBottom: 8 };
   const lnk = { display: 'block', color: '#f5c04a', marginBottom: 8 };
+  const isSaved = saved.some((s) => s.u === url);
+
   return (
     <>
       <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && go()} placeholder="ওয়েবসাইটের ঠিকানা" style={box} />
       <button className="b s" style={{ width: '100%', marginBottom: 8 }} onClick={go}>খুলুন</button>
+
+      {saved.length > 0 && (
+        <div style={{ marginBottom: 10 }}>
+          <div style={{ color: '#8b95b8', fontSize: 14, marginBottom: 6 }}>সেভ করা লিংক</div>
+          {saved.map((s) => (
+            <div key={s.u} style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
+              <button className="b s" style={{ flex: 1, textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} onClick={() => openUrl(s.u)}>
+                {s.n}
+              </button>
+              <button className="b s" style={{ width: 44 }} onClick={() => store(saved.filter((x) => x.u !== s.u))}>✕</button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {url && (
+        <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={isSaved ? 'সেভ করা আছে (নাম বদলাতে লিখুন)' : 'নাম দিন (ঐচ্ছিক)'} style={{ ...box, marginBottom: 0, flex: 1 }} />
+          <button className="b s" style={{ whiteSpace: 'nowrap' }} onClick={save}>সেভ</button>
+        </div>
+      )}
+
       {url && nc && (
         <>
           {asVideo ? (
@@ -64,6 +117,7 @@ export default function WebTab() {
           <a href={url} target="_blank" rel="noreferrer" style={lnk}>ব্রাউজারে পেজ খুলুন</a>
         </>
       )}
+
       {url && !nc && (
         <>
           <button className="b s" style={{ width: '100%', marginBottom: 8 }} onClick={() => setDirect(!direct)}>
