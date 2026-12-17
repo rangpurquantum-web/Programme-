@@ -12,6 +12,7 @@ import { usePlaySection } from '@/lib/usePlaySection';
 import { useSchedule } from '@/lib/useSchedule';
 import ScheduleBar from '@/components/ScheduleBar';
 import TeamChat from '@/components/TeamChat';
+import ActionAdd from '@/components/ActionAdd';
 import QuizTab from '@/components/QuizTab';
 import CopyTag from '@/components/CopyTag';
 import CameraPopup from '@/components/CameraPopup';
@@ -108,8 +109,8 @@ export default function Control({ params }: { params: { id: string } }) {
   const newSec = useRef('');
   const [tagEdit, setTagEdit] = useState<number | null>(null);
   const [camOpen, setCamOpen] = useState(false);
-  const { playSec, playSection, stopPlay } = usePlaySection((p as any)?.ui?.lowerList || [], (p as any)?.ui?.lowerSecs || [], patch, () => { clearTimeout(timer.current); clearTimeout(loopT.current); loopTag.current = -1; sched.stop(false); });
-  const sched = useSchedule((p as any)?.ui, (p as any)?.ui?.lowerList || [], patch, skew, () => { stopPlay(false); clearTimeout(timer.current); clearTimeout(loopT.current); loopTag.current = -1; });
+  const { playSec, playSection, stopPlay } = usePlaySection((p as any)?.ui?.lowerList || [], (p as any)?.ui?.lowerSecs || [], patch, () => { clearTimeout(timer.current); clearTimeout(loopT.current); loopTag.current = -1; sched.stop(false); }, goSlide);
+  const sched = useSchedule((p as any)?.ui, (p as any)?.ui?.lowerList || [], patch, skew, () => { stopPlay(false); clearTimeout(timer.current); clearTimeout(loopT.current); loopTag.current = -1; }, goSlide);
   useEffect(() => () => clearTimeout(loopT.current), []);
 
   const load = useCallback(async () => {
@@ -157,6 +158,12 @@ export default function Control({ params }: { params: { id: string } }) {
 
   const ui = p.ui || {};
   const items = p.items || [];
+  const slideOf = (x: any) => {
+    const t = items[x.slide];
+    if (t && (t.title === x.name || !t.title)) return x.slide as number;
+    const f = items.findIndex((s: any) => s.title === x.name);
+    return f >= 0 ? f : Math.min(x.slide || 0, Math.max(0, items.length - 1));
+  };
   const idx = p.currentIndex || 0;
   const last = items.length - 1;
   const lower = ui.lower;
@@ -176,6 +183,10 @@ export default function Control({ params }: { params: { id: string } }) {
     sched.stop(false);
     clearTimeout(timer.current);
     const x = list[i];
+    if (x?.look === 'slide' || x?.look === 'act') {
+      goSlide(x); // slide and action buttons just run their action
+      return;
+    }
     if (loopTag.current === i) {
       clearTimeout(loopT.current);
       loopTag.current = -1;
@@ -270,6 +281,24 @@ export default function Control({ params }: { params: { id: string } }) {
     if (k >= 0) loopTag.current = next.indexOf(k === from ? moved : list[k]);
     setP((o) => (o ? { ...o, ui: { ...o.ui, lowerList: next } } : o));
     patch({ ui: { lowerList: next } });
+  }
+
+  function addSlideTags(ids: number[]) {
+    const add = ids
+      .filter((k) => items[k] && !list.some((t: any) => t.look === 'slide' && t.slide === k))
+      .map((k) => ({ name: items[k].title || 'স্লাইড ' + (k + 1), look: 'slide', slide: k, sec: '', cid: Date.now() + k }));
+    if (add.length) patch({ ui: { lowerList: [...list, ...add] } });
+  }
+
+  function goSlide(x: any) {
+    const to = (i: number) => patch({ currentIndex: i, ui: { cam: 0, blank: false } });
+    if (x.look === 'slide') return to(slideOf(x));
+    if (x.act === 'cam') patch({ ui: { cam: Number(x.arg) || 0, blank: false } });
+    else if (x.act === 'next') to(Math.min(idx + 1, Math.max(0, items.length - 1)));
+    else if (x.act === 'prev') to(Math.max(0, idx - 1));
+    else if (x.act === 'blackout') patch({ ui: { blackout: !ui.blackout } });
+    else if (x.act === 'stopAudio') patch({ ui: { audio: null } });
+    else if (x.act === 'stopVideo') patch({ ui: { video: null } });
   }
 
   function delTag(i: number) {
@@ -367,6 +396,7 @@ export default function Control({ params }: { params: { id: string } }) {
         {tab === 'tags' && (
           <>
             <ScheduleBar sched={sched} ui={ui} list={list} patch={patch} />
+            <ActionAdd onAdd={(a) => patch({ ui: { lowerList: [...list, a] } })} />
             <div className="sec">Name tags</div>
             {list.length === 0 && (
               <p className="note">No saved names yet. Tap "+ New tag" below to add one.</p>
@@ -375,7 +405,7 @@ export default function Control({ params }: { params: { id: string } }) {
           <B on={!!(ui as any).blank} onClick={() => patch({ ui: { blank: !(ui as any).blank, cam: 0 } })}><span className="nm">Background only</span><span className="sm">{(ui as any).blank ? "ON, tap to show slide" : "Show only background"}</span></B>
             </div>
             <TagSections tags={list} secs={(ui as any).lowerSecs || []} onMove={moveTag} onPlay={playSection} playing={playSec} onAdd={(sec) => { newSec.current = sec; setTagEdit(-1); }} onAssign={(sec, picked) => patch({ ui: { lowerList: list.map((x: any, i: number) => (picked.includes(i) ? { ...x, sec } : x.sec === sec ? { ...x, sec: '' } : x)) } })} onSecs={(s) => patch({ ui: { lowerSecs: s } })} renderTag={(i, handle) => { const x = list[i]; return (
-                <div key={i} data-tag={i} style={{ position: "relative" }}><B on={activeTag === i || loopTag.current === i} onClick={() => tapTag(i)}>
+                <div key={i} data-tag={i} style={{ position: "relative" }}><B on={activeTag === i || loopTag.current === i || (x.look === 'slide' && idx === slideOf(x)) || (x.act === 'cam' && ui.cam === Number(x.arg))} onClick={() => tapTag(i)}>
                   <span className="nm">{x.name}</span>
                   {x.sub ? <span className="sm">{x.sub}</span> : null}
                 </B>
@@ -400,16 +430,20 @@ export default function Control({ params }: { params: { id: string } }) {
           <>
             <div className="sec">All slides</div>
 <ImageUpload onDone={(s) => patch({ items: [...items, ...s] })} />
+            <button className="b s" style={{ width: '100%', marginBottom: 10 }} onClick={() => addSlideTags(items.map((_: any, k: number) => k))}>🏷 সব স্লাইড ট্যাগে বাটন করুন</button>
             <div className="g1">
               {items.map((it, i) => (
-                <button
-                  key={i}
-                  className={`b row${i === idx ? ' on' : ''}`}
-                  onClick={() => patch({ currentIndex: i, ui: { cam: 0, blank: false } })}
-                >
-                  <span className="n">{i + 1}</span>
-                  <span className="tx">{it.title}</span>
-                </button>
+                <div key={i} style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    className={`b row${i === idx ? ' on' : ''}`}
+                    style={{ flex: 1, minWidth: 0 }}
+                    onClick={() => patch({ currentIndex: i, ui: { cam: 0, blank: false } })}
+                  >
+                    <span className="n">{i + 1}</span>
+                    <span className="tx">{it.title}</span>
+                  </button>
+                  <button className="b s" style={{ width: 52, flex: 'none' }} aria-label="Add to tags" onClick={() => addSlideTags([i])}>🏷</button>
+                </div>
               ))}
             </div>
           </>

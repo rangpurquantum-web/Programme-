@@ -8,14 +8,14 @@ const mediaOf = (s: Step): Media | undefined => s.media || (s.audio ? { kind: 'a
 
 // Runs the schedule: each step shows a tag (and plays its audio), then moves on when the
 // audio ends or the time is up.
-export function useSchedule(ui: any, list: any[], patch: (b: any) => any, skew: number, clearOthers: () => void) {
+export function useSchedule(ui: any, list: any[], patch: (b: any) => any, skew: number, clearOthers: () => void, goSlide?: (x: any) => void) {
   const steps: Step[] = ui?.schedule || [];
   const [at, setAt] = useState(-1);
   const t = useRef<any>(null);
   const t2 = useRef<any>(null);
   const cur = useRef<{ tag: any | null; key: 'audio' | 'video' | null } | null>(null);
-  const latest = useRef({ steps, list, ui, skew });
-  latest.current = { steps, list, ui, skew };
+  const latest = useRef({ steps, list, ui, skew, goSlide });
+  latest.current = { steps, list, ui, skew, goSlide };
   useEffect(() => () => { clearTimeout(t.current); clearTimeout(t2.current); }, []);
 
   function stop(hide = true) {
@@ -79,7 +79,8 @@ export function useSchedule(ui: any, list: any[], patch: (b: any) => any, skew: 
           }
           const tg = queue[q++];
           cur.current = { tag: tg, key };
-          patch({ ui: { lower: { ...tg, on: true, n: Date.now() } } });
+          if ((tg.look === 'slide' || tg.look === 'act') && now.goSlide) now.goSlide(tg);
+          else patch({ ui: { lower: { ...tg, on: true, n: Date.now() } } });
           t.current = setTimeout(() => {
             patch({ ui: { lower: { ...tg, on: false } } });
             cur.current = { tag: null, key };
@@ -96,10 +97,11 @@ export function useSchedule(ui: any, list: any[], patch: (b: any) => any, skew: 
       cur.current = { tag, key };
       patch({
         ui: {
-          ...(tag ? { lower: { ...tag, on: true, n: Date.now() } } : {}),
+          ...(tag && tag.look !== 'slide' && tag.look !== 'act' ? { lower: { ...tag, on: true, n: Date.now() } } : {}),
           ...(m && key ? { [key]: { url: m.url, name: m.name, dur: m.dur, playing: true, off: 0, at: Date.now() + now.skew, vol, n: Date.now(), loop: false } } : {}),
         },
       });
+      if (tag && (tag.look === 'slide' || tag.look === 'act') && now.goSlide) now.goSlide(tag);
       const ms = (s.mode !== 'time' && m && m.dur > 0 ? m.dur + 1.5 : Math.max(1, s.secs || 8)) * 1000;
       t.current = setTimeout(() => {
         patch({ ui: { ...(tag ? { lower: { ...tag, on: false } } : {}), ...(key ? { [key]: null } : {}) } });

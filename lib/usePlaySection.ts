@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 // Plays every tag of a section one after another, each for the section's "seconds".
-export function usePlaySection(list: any[], secs: any[], patch: (b: any) => any, clearOthers: () => void) {
+export function usePlaySection(list: any[], secs: any[], patch: (b: any) => any, clearOthers: () => void, goSlide?: (x: any) => void) {
   const [playSec, setPlaySec] = useState('');
   const t = useRef<any>(null);
   const cur = useRef<any>(null);
@@ -28,7 +28,8 @@ export function usePlaySection(list: any[], secs: any[], patch: (b: any) => any,
       if (k >= queue.length) k = 0; // loop until stopped
       const x = queue[k++];
       cur.current = x;
-      patch({ ui: { lower: { ...x, on: true, n: Date.now() } } });
+      if ((x.look === 'slide' || x.look === 'act') && goSlide) goSlide(x); // slide / camera buttons run their action
+      else patch({ ui: { lower: { ...x, on: true, n: Date.now() } } });
       t.current = setTimeout(() => {
         patch({ ui: { lower: { ...x, on: false } } });
         cur.current = null;

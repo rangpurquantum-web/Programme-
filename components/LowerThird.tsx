@@ -91,6 +91,7 @@ export default function LowerThird({ l }: { l?: L }) {
     document.head.appendChild(el);
   }, [gfHref]);
   if (!cur) return null;
+  if ((cur as any).look === 'slide' || (cur as any).look === 'act') return null; // action buttons show nothing
   if ((cur as any).code) return <CodeTag key={cur.n} c={cur as any} leaving={leaving} />;
   const more = pickTag(cur, leaving);
   if (more) return more;
