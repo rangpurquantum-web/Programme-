@@ -79,7 +79,7 @@ export function useSchedule(ui: any, list: any[], patch: (b: any) => any, skew: 
           }
           const tg = queue[q++];
           cur.current = { tag: tg, key };
-          if ((tg.look === 'slide' || tg.look === 'act') && now.goSlide) now.goSlide(tg);
+          if (tg.look === 'act' && now.goSlide) now.goSlide(tg);
           else patch({ ui: { lower: { ...tg, on: true, n: Date.now() } } });
           t.current = setTimeout(() => {
             patch({ ui: { lower: { ...tg, on: false } } });
@@ -97,11 +97,11 @@ export function useSchedule(ui: any, list: any[], patch: (b: any) => any, skew: 
       cur.current = { tag, key };
       patch({
         ui: {
-          ...(tag && tag.look !== 'slide' && tag.look !== 'act' ? { lower: { ...tag, on: true, n: Date.now() } } : {}),
+          ...(tag && tag.look !== 'act' ? { lower: { ...tag, on: true, n: Date.now() } } : {}),
           ...(m && key ? { [key]: { url: m.url, name: m.name, dur: m.dur, playing: true, off: 0, at: Date.now() + now.skew, vol, n: Date.now(), loop: false } } : {}),
         },
       });
-      if (tag && (tag.look === 'slide' || tag.look === 'act') && now.goSlide) now.goSlide(tag);
+      if (tag && tag.look === 'act' && now.goSlide) now.goSlide(tag);
       const ms = (s.mode !== 'time' && m && m.dur > 0 ? m.dur + 1.5 : Math.max(1, s.secs || 8)) * 1000;
       t.current = setTimeout(() => {
         patch({ ui: { ...(tag ? { lower: { ...tag, on: false } } : {}), ...(key ? { [key]: null } : {}) } });

@@ -91,7 +91,14 @@ export default function LowerThird({ l }: { l?: L }) {
     document.head.appendChild(el);
   }, [gfHref]);
   if (!cur) return null;
-  if ((cur as any).look === 'slide' || (cur as any).look === 'act') return null; // action buttons show nothing
+  if ((cur as any).look === 'act') return null; // action buttons show nothing
+  if ((cur as any).look === 'slide') {
+    return (
+      <div key={cur.n} style={{ position: 'absolute', inset: 0, zIndex: 2, background: '#000', opacity: leaving ? 0 : 1, transition: 'opacity .6s' }}>
+        <img src={(cur as any).img} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+      </div>
+    );
+  }
   if ((cur as any).code) return <CodeTag key={cur.n} c={cur as any} leaving={leaving} />;
   const more = pickTag(cur, leaving);
   if (more) return more;

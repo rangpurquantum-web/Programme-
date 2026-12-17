@@ -130,6 +130,11 @@ export default function Control({ params }: { params: { id: string } }) {
   }, [load]);
 
   async function patch(body: any) {
+    const l = body?.ui?.lower;
+    if (l?.look === 'slide' && p) {
+      const it: any = p.items?.find((s: any) => s.title === l.name) || p.items?.[l.slide];
+      body = { ...body, ui: { ...body.ui, lower: { ...l, img: it?.image || '' } } };
+    }
     try {
       const r = await fetch(`/api/programs/${params.id}`, {
         method: 'PATCH',
@@ -183,8 +188,8 @@ export default function Control({ params }: { params: { id: string } }) {
     sched.stop(false);
     clearTimeout(timer.current);
     const x = list[i];
-    if (x?.look === 'slide' || x?.look === 'act') {
-      if (x.look === 'slide' && idx === slideOf(x) && !(ui as any).blank) patch({ ui: { blank: true } }); else goSlide(x);
+    if (x?.look === 'act') {
+      goSlide(x);
       return;
     }
     if (loopTag.current === i) {
@@ -405,7 +410,7 @@ export default function Control({ params }: { params: { id: string } }) {
           <B on={!!(ui as any).blank} onClick={() => patch({ ui: { blank: !(ui as any).blank, cam: 0 } })}><span className="nm">Background only</span><span className="sm">{(ui as any).blank ? "ON, tap to show slide" : "Show only background"}</span></B>
             </div>
             <TagSections tags={list} secs={(ui as any).lowerSecs || []} onMove={moveTag} onPlay={playSection} playing={playSec} onAdd={(sec) => { newSec.current = sec; setTagEdit(-1); }} onAssign={(sec, picked) => patch({ ui: { lowerList: list.map((x: any, i: number) => (picked.includes(i) ? { ...x, sec } : x.sec === sec ? { ...x, sec: '' } : x)) } })} onSecs={(s) => patch({ ui: { lowerSecs: s } })} renderTag={(i, handle) => { const x = list[i]; return (
-                <div key={i} data-tag={i} style={{ position: "relative" }}><B on={activeTag === i || loopTag.current === i || (x.look === 'slide' && idx === slideOf(x)) || (x.act === 'cam' && ui.cam === Number(x.arg))} onClick={() => tapTag(i)}>
+                <div key={i} data-tag={i} style={{ position: "relative" }}><B on={activeTag === i || loopTag.current === i || (x.act === 'cam' && ui.cam === Number(x.arg))} onClick={() => tapTag(i)}>
                   <span className="nm">{x.name}</span>
                   {x.sub ? <span className="sm">{x.sub}</span> : null}
                 </B>

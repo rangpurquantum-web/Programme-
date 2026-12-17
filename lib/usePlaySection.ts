@@ -28,7 +28,7 @@ export function usePlaySection(list: any[], secs: any[], patch: (b: any) => any,
       if (k >= queue.length) k = 0; // loop until stopped
       const x = queue[k++];
       cur.current = x;
-      if ((x.look === 'slide' || x.look === 'act') && goSlide) goSlide(x); // slide / camera buttons run their action
+      if (x.look === 'act' && goSlide) goSlide(x); // slide / camera buttons run their action
       else patch({ ui: { lower: { ...x, on: true, n: Date.now() } } });
       t.current = setTimeout(() => {
         patch({ ui: { lower: { ...x, on: false } } });
