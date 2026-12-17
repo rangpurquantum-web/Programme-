@@ -42,6 +42,7 @@ export default function WebTab({ ui, patch, skew }: { ui: any; patch: (b: any) =
   const [saved, setSaved] = useState<Item[]>([]);
   const [name, setName] = useState('');
   const [toLive, setToLive] = useState(true);
+  const [localMute, setLocalMute] = useState(false);
 
   useEffect(() => {
     try {
@@ -83,16 +84,20 @@ export default function WebTab({ ui, patch, skew }: { ui: any; patch: (b: any) =
   const isSaved = saved.some((s) => s.u === url);
   const onAir = !!(ui?.audio?.web || ui?.video?.web);
 
+  const kind = asVideo ? 'video' : 'audio';
+  const other = asVideo ? 'audio' : 'video';
+  const cur = ui?.[kind];
+  const same = !!file && cur?.url === file;
+  const rawVol = same ? cur.vol : ui?.[kind + 'Vol'];
+  const vol: number = typeof rawVol === 'number' ? rawVol : 1;
+  // ১০০% এর বেশি সাউন্ড শুধু Cloudinary ফাইলে সম্ভব
+  const maxVol = file && file.includes('res.cloudinary.com') ? 3 : 1;
+
   // এখানকার প্লেয়ারের অবস্থা লাইভ স্ক্রিনে পাঠায়
   const send = (e: SyntheticEvent<HTMLMediaElement>) => {
     const el = e.currentTarget;
     if (!toLive || !file) return;
-    const kind = asVideo ? 'video' : 'audio';
-    const other = asVideo ? 'audio' : 'video';
-    const cur = ui?.[kind];
-    const same = cur?.url === file;
     if (!same && el.paused) return;
-    const vol = same ? cur.vol : ui?.[kind + 'Vol'];
     patch({
       ui: {
         [kind]: {
@@ -102,7 +107,7 @@ export default function WebTab({ ui, patch, skew }: { ui: any; patch: (b: any) =
           playing: !el.paused,
           off: el.currentTime,
           at: Date.now() + skew,
-          vol: typeof vol === 'number' ? vol : 1,
+          vol,
           n: same ? cur.n : Date.now(),
           loop: false,
           web: true,
@@ -110,6 +115,11 @@ export default function WebTab({ ui, patch, skew }: { ui: any; patch: (b: any) =
         ...(ui?.[other]?.web ? { [other]: null } : {}),
       },
     });
+  };
+
+  const setVol = (v: number) => {
+    const n = Math.max(0, Math.min(maxVol, Math.round(v * 10) / 10));
+    patch({ ui: { [kind + 'Vol']: n, ...(same ? { [kind]: { ...cur, vol: n } } : {}) } });
   };
 
   const stopLive = () => {
@@ -152,11 +162,20 @@ export default function WebTab({ ui, patch, skew }: { ui: any; patch: (b: any) =
             📡 লাইভে পাঠানো: {toLive ? 'ON' : 'OFF'}
           </button>
           {asVideo ? (
-            <video key={'v' + file} src={file} controls playsInline onPlay={send} onPause={send} onSeeked={send} onError={() => setBad(true)} style={{ width: '100%', borderRadius: 12, background: '#000', marginBottom: 8 }} />
+            <video key={'v' + file} src={file} muted={localMute} controls playsInline onPlay={send} onPause={send} onSeeked={send} onError={() => setBad(true)} style={{ width: '100%', borderRadius: 12, background: '#000', marginBottom: 8 }} />
           ) : (
-            <audio key={'a' + file} src={file} controls preload="metadata" onPlay={send} onPause={send} onSeeked={send} onError={() => setBad(true)} style={{ width: '100%', marginBottom: 8 }} />
+            <audio key={'a' + file} src={file} muted={localMute} controls preload="metadata" onPlay={send} onPause={send} onSeeked={send} onError={() => setBad(true)} style={{ width: '100%', marginBottom: 8 }} />
           )}
           {bad && <div style={{ color: '#ff8a8a', marginBottom: 8 }}>ফাইল চালানো যায়নি। শেয়ারে পাসওয়ার্ড থাকতে পারে, বা এটা ফোল্ডার শেয়ার।</div>}
+          <button className={`b s ${localMute ? 'on' : ''}`} style={{ width: '100%', marginBottom: 8 }} onClick={() => setLocalMute(!localMute)}>
+            {localMute ? '🔇 এই ডিভাইসে মিউট আছে' : '🔈 এই ডিভাইসে মিউট করুন'}
+          </button>
+          <div style={{ color: '#8b95b8', fontSize: 14, marginBottom: 6 }}>লাইভ ভলিউম {Math.round(vol * 100)}%</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 8 }}>
+            <button className="b s" onClick={() => setVol(vol - 0.1)}>🔉 কমান</button>
+            <button className={`b s ${vol === 0 ? 'on' : ''}`} onClick={() => setVol(vol === 0 ? 1 : 0)}>{vol === 0 ? 'আনমিউট' : 'লাইভ মিউট'}</button>
+            <button className="b s" onClick={() => setVol(vol + 0.1)}>🔊 বাড়ান</button>
+          </div>
           <button className="b s" style={{ width: '100%', marginBottom: 8 }} onClick={() => { setBad(false); setAsVideo(!asVideo); }}>
             {asVideo ? 'অডিও প্লেয়ারে চালান' : 'ভিডিও প্লেয়ারে চালান'}
           </button>
