@@ -16,6 +16,7 @@ import ActionAdd from '@/components/ActionAdd';
 import QuizTab from '@/components/QuizTab';
 import CopyTag from '@/components/CopyTag';
 import CameraPopup from '@/components/CameraPopup';
+import WebTab from '@/components/WebTab';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -35,7 +36,7 @@ type P = {
   };
 };
 
-type Tab = 'main' | 'tags' | 'slides' | 'over' | 'audio' | 'video' | 'quiz';
+type Tab = 'main' | 'tags' | 'slides' | 'over' | 'audio' | 'video' | 'quiz' | 'web';
 
 const CSS = `
 .ctl{min-height:100vh;background:#0b1020;color:#fff;font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;padding-bottom:96px}
@@ -346,6 +347,7 @@ export default function Control({ params }: { params: { id: string } }) {
     ['over', '📢', 'Overlays'],
     ['audio', '🎵', 'Audio'],
     ['video', '🎬', 'Video'],
+    ['web', '🌐', 'Web'],
   ];
 
   return (
@@ -454,6 +456,7 @@ export default function Control({ params }: { params: { id: string } }) {
           </>
         )}
 
+        <div style={{ display: tab === 'web' ? 'block' : 'none' }}><WebTab /></div>
         {tab === 'quiz' && <QuizTab ui={ui} patch={patch} before={() => { stopPlay(false); sched.stop(false); clearTimeout(timer.current); clearTimeout(loopT.current); loopTag.current = -1; }} />}
         {tab === 'audio' && <ControlAudio ui={ui} patch={patch} skew={skew} />}
         {tab === 'video' && <ControlVideo ui={ui} patch={patch} skew={skew} />}
