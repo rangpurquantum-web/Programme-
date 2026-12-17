@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Media, Step } from '@/lib/useSchedule';
 
 function probe(url: string, kind: 'audio' | 'video'): Promise<number> {
@@ -15,7 +15,7 @@ function probe(url: string, kind: 'audio' | 'video'): Promise<number> {
 
 const inp = { width: '100%', boxSizing: 'border-box', padding: 10, fontSize: 16, borderRadius: 8, border: '1px solid #2a3560', background: '#0b1020', color: '#fff', marginTop: 6 } as const;
 
-export default function ScheduleBar({ sched, ui, list, patch }: { sched: any; ui: any; list: any[]; patch: (b: any) => any }) {
+export default function ScheduleBar({ sched, ui, list, patch, skew = 0 }: { sched: any; ui: any; list: any[]; patch: (b: any) => any; skew?: number }) {
   const [open, setOpen] = useState(false);
   const [what, setWhat] = useState('t0');
   const sections: { id: string; name: string }[] = ui?.lowerSecs || [];
@@ -28,6 +28,34 @@ export default function ScheduleBar({ sched, ui, list, patch }: { sched: any; ui
   const audios: { name: string; url: string }[] = ui?.audioList || [];
   const videos: { name: string; url: string }[] = ui?.videoList || [];
   const save = (next: Step[]) => patch({ ui: { schedule: next } });
+  const autoOn = !!ui?.schedAuto;
+  const autoAt: string = ui?.schedAt || '08:00';
+  const fired = useRef('');
+  const latestSched = useRef(sched);
+  latestSched.current = sched;
+  const skewRef = useRef(skew);
+  skewRef.current = skew;
+  useEffect(() => {
+    if (!autoOn) return;
+    const [th, tm] = autoAt.split(':').map(Number);
+    const target = (th || 0) * 60 + (tm || 0);
+    // সার্ভারের (ইন্টারনেটের) ঘড়ি, রংপুর/ঢাকা সময়ে
+    const dhaka = () => {
+      const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(Date.now() + skewRef.current));
+      const g = (t: string) => Number(p.find((x) => x.type === t)?.value);
+      return { day: g('year') + '-' + g('month') + '-' + g('day'), min: (g('hour') % 24) * 60 + g('minute') };
+    };
+    const armed = dhaka();
+    const id = setInterval(() => {
+      const n = dhaka();
+      const diff = n.min - target;
+      if (diff < 0 || diff > 10 || fired.current === n.day + autoAt) return;
+      if (n.day === armed.day && armed.min > target) return;
+      fired.current = n.day + autoAt;
+      if (!latestSched.current.playing) latestSched.current.play();
+    }, 1000);
+    return () => clearInterval(id);
+  }, [autoOn, autoAt]);
 
   async function add() {
     if (what[0] === 's') {
@@ -84,6 +112,14 @@ export default function ScheduleBar({ sched, ui, list, patch }: { sched: any; ui
             <div style={{ display: 'flex', alignItems: 'center' }}>
               <b style={{ flex: 1, fontSize: 17 }}>🗓 Schedule</b>
               <button style={small} onClick={() => setOpen(false)}>✕</button>
+            </div>
+            <div style={{ marginTop: 10, padding: 10, borderRadius: 10, border: '1px solid #2a3560' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <input type="checkbox" checked={autoOn} onChange={(e) => patch({ ui: { schedAuto: e.target.checked, schedAt: autoAt } })} style={{ width: 20, height: 20 }} />
+                <span>⏰ নির্দিষ্ট সময়ে নিজে থেকে চালু হবে</span>
+              </label>
+              <input style={inp} type="time" value={autoAt} onChange={(e) => e.target.value && patch({ ui: { schedAt: e.target.value } })} />
+              <p className="note">রংপুর (ঢাকা) সময়, ইন্টারনেটের (সার্ভারের) ঘড়ি দেখে। কন্ট্রোল পেজ খোলা থাকতে হবে। চালু করার পর যে সময় আসবে সেই সময়েই চলবে।</p>
             </div>
             {!steps.length && <p className="note">এখনো কোনো ধাপ নেই। নিচে থেকে যোগ করুন।</p>}
             {steps.map((s, i) => (

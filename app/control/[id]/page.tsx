@@ -402,7 +402,7 @@ export default function Control({ params }: { params: { id: string } }) {
 
         {tab === 'tags' && (
           <>
-            <ScheduleBar sched={sched} ui={ui} list={list} patch={patch} />
+            <ScheduleBar sched={sched} ui={ui} list={list} patch={patch} skew={skew} />
             <ActionAdd onAdd={(a) => patch({ ui: { lowerList: [...list, a] } })} />
             <div className="sec">Name tags</div>
             {list.length === 0 && (
