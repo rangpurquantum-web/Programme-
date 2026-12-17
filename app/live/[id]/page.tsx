@@ -284,7 +284,7 @@ export default function Live({ params }: { params: { id: string } }) {
   const showing = !!p && (slide !== null || p.isLive);
 
   const dark = !!p?.ui?.blackout && slide === null;
-  const blank = !!(p?.ui as any)?.blank && slide === null;
+  const blank = (!!(p?.ui as any)?.blank || ((p?.ui as any)?.lower?.look === "slide" && !!(p?.ui as any)?.lower?.on)) && slide === null;
 
   const cur = showing ? items[idx] : undefined;
 
