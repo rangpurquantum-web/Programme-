@@ -184,7 +184,7 @@ export default function Control({ params }: { params: { id: string } }) {
     clearTimeout(timer.current);
     const x = list[i];
     if (x?.look === 'slide' || x?.look === 'act') {
-      goSlide(x); // slide and action buttons just run their action
+      if (x.look === 'slide' && idx === slideOf(x) && !ui.blank) patch({ ui: { blank: true } }); else goSlide(x);
       return;
     }
     if (loopTag.current === i) {
