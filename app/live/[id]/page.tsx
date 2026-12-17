@@ -597,7 +597,7 @@ export default function Live({ params }: { params: { id: string } }) {
 
         {/* EMPTY SLIDE - STARTING SOON REMOVED */}
 
-        {!cur && !blank && (
+        {!cur && !blank && !(ui as any).hideTitle && (
 
           <div className="slide">
 

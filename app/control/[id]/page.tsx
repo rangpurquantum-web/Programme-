@@ -494,6 +494,13 @@ export default function Control({ params }: { params: { id: string } }) {
               </B>
             </div>
 
+            <div className="sec">Background title</div>
+            <div className="g1">
+              <B on={!!(ui as any).hideTitle} onClick={() => patch({ ui: { hideTitle: !(ui as any).hideTitle } })}>
+                {(ui as any).hideTitle ? 'Title hidden, tap to show' : 'Hide background title'}
+              </B>
+            </div>
+
             <div className="sec">Clear</div>
             <div className="g1">
               <B danger onClick={hideAll}>Hide all overlays</B>
