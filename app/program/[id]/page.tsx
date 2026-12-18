@@ -12,7 +12,7 @@ import PdfImport from '@/components/PdfImport';
 import CameraPanel from '@/components/CameraPanel';
 
 type Item = { title: string; speaker?: string; text?: string; image?: string; audio?: string; video?: string; countdown?: number; duration?: number; show?: number; size?: string; font?: string; color?: string; auto?: boolean; camera?: boolean };
-type Ui = { cam?: number; blackout?: boolean; blank?: boolean; banner?: { text: string; on: boolean }; ticker?: { text: string; on: boolean } };
+type Ui = { bgList?: { name: string; value: string }[]; cam?: number; blackout?: boolean; blank?: boolean; banner?: { text: string; on: boolean }; ticker?: { text: string; on: boolean } };
 type P = { _id: string; title: string; items: Item[]; startAt: string | null; background: string; shownAt: string | null; serverNow: string; currentIndex: number; isLive: boolean; ui?: Ui };
 type Tab = 'slides' | 'add' | 'look' | 'live' | 'camera' | 'tags' | 'audio';
 type MediaKey = 'image' | 'audio' | 'video';
@@ -195,6 +195,7 @@ export default function Control({ params }: { params: { id: string } }) {
   const [f, setF] = useState(empty);
   const [bg, setBg] = useState('');
   const [code, setCode] = useState('');
+  const [pn, setPn] = useState('');
   const [bn, setBn] = useState('');
   const [tk, setTk] = useState('');
   const [copied, setCopied] = useState(false);
@@ -590,6 +591,23 @@ export default function Control({ params }: { params: { id: string } }) {
             <p className="hint">Paste HTML, CSS or JavaScript. It runs behind your text slides.</p>
             <div className="row"><textarea value={code} onChange={(e) => setCode(e.target.value)} placeholder="<style>...</style>" rows={6} /></div>
             <button onClick={() => { if (code.trim()) { save({ background: 'code:' + code }); } }}>Use code</button>
+          </div>
+
+          <div className="card">
+            <h2>Saved backgrounds</h2>
+            <p className="hint">Set a background, give it a name, and it stays here as a button.</p>
+            <div className="row">
+              <input value={pn} onChange={(e) => setPn(e.target.value)} placeholder="Name (e.g. Stage blue)" />
+              <button onClick={() => { const n = pn.trim(); if (!n || !bgNow || bgNow === 'night') return; save({ ui: { bgList: [...(ui.bgList || []).filter((x) => x.name !== n), { name: n, value: bgNow }] } }); setPn(''); }}>Save current</button>
+            </div>
+            <div className="seg">
+              {(ui.bgList || []).map((x) => (
+                <span key={x.name} style={{ display: 'flex', gap: 4, flex: 1 }}>
+                  <button className={`ghost ${bgNow === x.value ? 'on' : ''}`} onClick={() => save({ background: x.value })}>{x.name}</button>
+                  <button className="ghost" style={{ flex: 'none' }} onClick={() => { if (confirm('Delete "' + x.name + '"?')) save({ ui: { bgList: (ui.bgList || []).filter((y) => y.name !== x.name) } }); }}>✕</button>
+                </span>
+              ))}
+            </div>
           </div>
         </>
       )}
