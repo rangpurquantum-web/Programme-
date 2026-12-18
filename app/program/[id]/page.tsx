@@ -254,6 +254,13 @@ export default function Control({ params }: { params: { id: string } }) {
     const c = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(c);
   }, []);
+  // Keeps the saved background visible and editable in the admin panel.
+  const savedBg = p ? p.background || '' : null;
+  useEffect(() => {
+    if (savedBg === null) return;
+    if (savedBg.startsWith('code:')) setCode(savedBg.slice(5));
+    else if (savedBg !== '' && savedBg !== 'night') setBg(savedBg);
+  }, [savedBg]);
 
   async function save(patch: Partial<P>) {
     const r = await fetch(`/api/programs/${params.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
@@ -573,7 +580,7 @@ export default function Control({ params }: { params: { id: string } }) {
             </div>
             <div className="row" style={{ marginTop: 12 }}>
               <input value={bg} onChange={(e) => setBg(e.target.value)} placeholder="Image link (e.g. /sky.jpg)" />
-              <button onClick={() => { if (bg.trim()) { save({ background: bg.trim() }); setBg(''); } }}>Use image</button>
+              <button onClick={() => { if (bg.trim()) { save({ background: bg.trim() }); } }}>Use image</button>
             </div>
             <p className="hint" style={{ marginBottom: 0 }}>Now: {bgNow === 'night' ? 'Night sky' : bgNow.startsWith('code:') ? 'Custom code' : bgNow || 'Plain'}</p>
           </div>
@@ -582,7 +589,7 @@ export default function Control({ params }: { params: { id: string } }) {
             <h2>Custom code background</h2>
             <p className="hint">Paste HTML, CSS or JavaScript. It runs behind your text slides.</p>
             <div className="row"><textarea value={code} onChange={(e) => setCode(e.target.value)} placeholder="<style>...</style>" rows={6} /></div>
-            <button onClick={() => { if (code.trim()) { save({ background: 'code:' + code }); setCode(''); } }}>Use code</button>
+            <button onClick={() => { if (code.trim()) { save({ background: 'code:' + code }); } }}>Use code</button>
           </div>
         </>
       )}
