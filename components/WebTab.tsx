@@ -1,12 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
-import type { SyntheticEvent } from 'react';
 
 const KEY = 'pf_web_saved';
 type Item = { n: string; u: string };
-
-const AUDIO_EXT = /\.(mp3|m4a|wav|ogg|aac|opus|flac)(\?|#|$)/i;
-const VIDEO_EXT = /\.(mp4|webm|mov|m4v)(\?|#|$)/i;
 
 function embedOf(u: string): string | null {
   try {
@@ -33,7 +29,29 @@ function ncDownload(u: string): string | null {
   return null;
 }
 
-export default function WebTab({ ui, patch, skew }: { ui: any; patch: (b: any) => any; skew: number }) {
+// ফাইলের দৈর্ঘ্য বের করে (লাইভ প্লেয়ারের জন্য)
+function probe(url: string, kind: 'audio' | 'video'): Promise<number> {
+  return new Promise((resolve) => {
+    const el: HTMLMediaElement = kind === 'audio' ? new Audio() : document.createElement('video');
+    let done = false;
+    let tm: any;
+    const end = (n: number) => {
+      if (done) return;
+      done = true;
+      clearTimeout(tm);
+      el.removeAttribute('src');
+      el.load();
+      resolve(n);
+    };
+    tm = setTimeout(() => end(0), 12000);
+    el.preload = 'metadata';
+    el.onloadedmetadata = () => end(isFinite(el.duration) ? el.duration : 0);
+    el.onerror = () => end(0);
+    el.src = url;
+  });
+}
+
+export default function WebTab({ ui, patch, skew = 0 }: { ui?: any; patch?: (b: any) => any; skew?: number }) {
   const [text, setText] = useState('');
   const [url, setUrl] = useState('');
   const [direct, setDirect] = useState(false);
@@ -41,8 +59,7 @@ export default function WebTab({ ui, patch, skew }: { ui: any; patch: (b: any) =
   const [bad, setBad] = useState(false);
   const [saved, setSaved] = useState<Item[]>([]);
   const [name, setName] = useState('');
-  const [toLive, setToLive] = useState(true);
-  const [localMute, setLocalMute] = useState(false);
+  const [sent, setSent] = useState('');
 
   useEffect(() => {
     try {
@@ -59,9 +76,10 @@ export default function WebTab({ ui, patch, skew }: { ui: any; patch: (b: any) =
   };
   const openUrl = (u: string) => {
     setText(u);
-    setAsVideo(VIDEO_EXT.test(u));
+    setAsVideo(false);
     setBad(false);
     setDirect(false);
+    setSent('');
     setUrl(u);
   };
   const go = () => {
@@ -76,64 +94,38 @@ export default function WebTab({ ui, patch, skew }: { ui: any; patch: (b: any) =
 
   const emb = url ? embedOf(url) : null;
   const nc = url && !emb ? ncDownload(url) : null;
-  const file = nc || (url && !emb && (AUDIO_EXT.test(url) || VIDEO_EXT.test(url)) ? url : null);
-  const viaProxy = !!url && !emb && !file && !direct;
+  const viaProxy = !!url && !emb && !nc && !direct;
   const src = emb || (direct ? url : '/api/proxy?url=' + encodeURIComponent(url));
   const box = { width: '100%', boxSizing: 'border-box' as const, padding: 12, fontSize: 16, borderRadius: 10, border: '1px solid #2a3560', background: '#0b1020', color: '#fff', marginBottom: 8 };
   const lnk = { display: 'block', color: '#f5c04a', marginBottom: 8 };
   const isSaved = saved.some((s) => s.u === url);
-  const onAir = !!(ui?.audio?.web || ui?.video?.web);
 
-  const kind = asVideo ? 'video' : 'audio';
-  const other = asVideo ? 'audio' : 'video';
-  const cur = ui?.[kind];
-  const same = !!file && cur?.url === file;
-  const rawVol = same ? cur.vol : ui?.[kind + 'Vol'];
-  const vol: number = typeof rawVol === 'number' ? rawVol : 1;
-  // ১০০% এর বেশি সাউন্ড শুধু Cloudinary ফাইলে সম্ভব
-  const maxVol = file && file.includes('res.cloudinary.com') ? 3 : 1;
-
-  // এখানকার প্লেয়ারের অবস্থা লাইভ স্ক্রিনে পাঠায়
-  const send = (e: SyntheticEvent<HTMLMediaElement>) => {
-    const el = e.currentTarget;
-    if (!toLive || !file) return;
-    if (!same && el.paused) return;
-    patch({
-      ui: {
-        [kind]: {
-          url: file,
-          name: saved.find((s) => s.u === url)?.n || (asVideo ? 'Web ভিডিও' : 'Web অডিও'),
-          dur: isFinite(el.duration) ? Math.ceil(el.duration) : 0,
-          playing: !el.paused,
-          off: el.currentTime,
-          at: Date.now() + skew,
-          vol,
-          n: same ? cur.n : Date.now(),
-          loop: false,
-          web: true,
-        },
-        ...(ui?.[other]?.web ? { [other]: null } : {}),
-      },
-    });
-  };
-
-  const setVol = (v: number) => {
-    const n = Math.max(0, Math.min(maxVol, Math.round(v * 10) / 10));
-    patch({ ui: { [kind + 'Vol']: n, ...(same ? { [kind]: { ...cur, vol: n } } : {}) } });
-  };
-
-  const stopLive = () => {
-    patch({ ui: { ...(ui?.audio?.web ? { audio: null } : {}), ...(ui?.video?.web ? { video: null } : {}) } });
-  };
+  const kind: 'audio' | 'video' = asVideo ? 'video' : 'audio';
+  async function sendLive() {
+    if (!patch || !nc) return;
+    setSent('…');
+    const dur = await probe(nc, kind);
+    const cur = ui?.[kind];
+    const vol = cur?.url && typeof cur.vol === 'number' ? cur.vol : typeof ui?.[kind + 'Vol'] === 'number' ? ui[kind + 'Vol'] : 1;
+    await patch({ ui: { [kind]: { url: nc, name: name.trim() || (kind === 'video' ? 'Web video' : 'Web audio'), dur: Math.ceil(dur), playing: true, off: 0, at: Date.now() + skew, vol, n: Date.now(), loop: false } } });
+    setSent('✓ লাইভে চলছে');
+  }
+  async function addList() {
+    if (!patch || !nc) return;
+    const key = kind === 'video' ? 'videoList' : 'audioList';
+    const list: any[] = ui?.[key] || [];
+    if (list.some((x) => x.url === nc)) {
+      setSent('আগে থেকেই তালিকায় আছে');
+      return;
+    }
+    await patch({ ui: { [key]: [...list, { name: name.trim() || (kind === 'video' ? 'Web video' : 'Web audio'), url: nc }] } });
+    setSent('✓ ' + (kind === 'video' ? 'Video' : 'Audio') + ' তালিকায় সেভ হয়েছে, রিমোটেও আসবে');
+  }
 
   return (
     <>
       <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && go()} placeholder="ওয়েবসাইটের ঠিকানা" style={box} />
       <button className="b s" style={{ width: '100%', marginBottom: 8 }} onClick={go}>খুলুন</button>
-
-      {onAir && (
-        <button className="b s d" style={{ width: '100%', marginBottom: 8 }} onClick={stopLive}>⏹ লাইভ থেকে বন্ধ করুন</button>
-      )}
 
       {saved.length > 0 && (
         <div style={{ marginBottom: 10 }}>
@@ -156,35 +148,30 @@ export default function WebTab({ ui, patch, skew }: { ui: any; patch: (b: any) =
         </div>
       )}
 
-      {file && (
+      {url && nc && (
         <>
-          <button className={`b s ${toLive ? 'on' : ''}`} style={{ width: '100%', marginBottom: 8 }} onClick={() => setToLive(!toLive)}>
-            📡 লাইভে পাঠানো: {toLive ? 'ON' : 'OFF'}
-          </button>
           {asVideo ? (
-            <video key={'v' + file} src={file} muted={localMute} controls playsInline onPlay={send} onPause={send} onSeeked={send} onError={() => setBad(true)} style={{ width: '100%', borderRadius: 12, background: '#000', marginBottom: 8 }} />
+            <video key={'v' + nc} src={nc} controls playsInline onError={() => setBad(true)} style={{ width: '100%', borderRadius: 12, background: '#000', marginBottom: 8 }} />
           ) : (
-            <audio key={'a' + file} src={file} muted={localMute} controls preload="metadata" onPlay={send} onPause={send} onSeeked={send} onError={() => setBad(true)} style={{ width: '100%', marginBottom: 8 }} />
+            <audio key={'a' + nc} src={nc} controls preload="metadata" onError={() => setBad(true)} style={{ width: '100%', marginBottom: 8 }} />
           )}
           {bad && <div style={{ color: '#ff8a8a', marginBottom: 8 }}>ফাইল চালানো যায়নি। শেয়ারে পাসওয়ার্ড থাকতে পারে, বা এটা ফোল্ডার শেয়ার।</div>}
-          <button className={`b s ${localMute ? 'on' : ''}`} style={{ width: '100%', marginBottom: 8 }} onClick={() => setLocalMute(!localMute)}>
-            {localMute ? '🔇 এই ডিভাইসে মিউট আছে' : '🔈 এই ডিভাইসে মিউট করুন'}
-          </button>
-          <div style={{ color: '#8b95b8', fontSize: 14, marginBottom: 6 }}>লাইভ ভলিউম {Math.round(vol * 100)}%</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 8 }}>
-            <button className="b s" onClick={() => setVol(vol - 0.1)}>🔉 কমান</button>
-            <button className={`b s ${vol === 0 ? 'on' : ''}`} onClick={() => setVol(vol === 0 ? 1 : 0)}>{vol === 0 ? 'আনমিউট' : 'লাইভ মিউট'}</button>
-            <button className="b s" onClick={() => setVol(vol + 0.1)}>🔊 বাড়ান</button>
-          </div>
           <button className="b s" style={{ width: '100%', marginBottom: 8 }} onClick={() => { setBad(false); setAsVideo(!asVideo); }}>
             {asVideo ? 'অডিও প্লেয়ারে চালান' : 'ভিডিও প্লেয়ারে চালান'}
           </button>
-          <a href={file} target="_blank" rel="noreferrer" style={lnk}>ফাইল ডাউনলোড করুন</a>
+          {patch && (
+            <>
+              <button className="b s" style={{ width: '100%', marginBottom: 8 }} onClick={sendLive}>📡 লাইভে চালান</button>
+              <button className="b s" style={{ width: '100%', marginBottom: 8 }} onClick={addList}>➕ {asVideo ? 'ভিডিও' : 'অডিও'} তালিকায় সেভ করুন</button>
+              {sent && <div style={{ color: '#7be0a0', marginBottom: 8 }}>{sent}</div>}
+            </>
+          )}
+          <a href={nc} target="_blank" rel="noreferrer" style={lnk}>ফাইল ডাউনলোড করুন</a>
           <a href={url} target="_blank" rel="noreferrer" style={lnk}>ব্রাউজারে পেজ খুলুন</a>
         </>
       )}
 
-      {url && !file && (
+      {url && !nc && (
         <>
           <button className="b s" style={{ width: '100%', marginBottom: 8 }} onClick={() => setDirect(!direct)}>
             {direct ? 'প্রক্সি মোডে খুলুন' : 'সরাসরি মোডে খুলুন'}
