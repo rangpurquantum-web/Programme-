@@ -31,8 +31,8 @@ export default function RemotePlayer({
   mk,
   pos,
   vol,
-  onPlay,
-  onPause,
+  playing,
+  onToggle,
   onJump,
   onStop,
   onVol,
@@ -42,8 +42,8 @@ export default function RemotePlayer({
   mk: 'audio' | 'video' | null;
   pos: number;
   vol: number;
-  onPlay: () => void;
-  onPause: () => void;
+  playing: boolean;
+  onToggle: () => void;
   onJump: (d: number) => void;
   onStop: () => void;
   onVol: (v: number) => void;
@@ -70,11 +70,12 @@ export default function RemotePlayer({
         <div className="rp-t">{fmt(pos)}{M.dur ? ' / ' + fmt(M.dur) : ''}</div>
         <div className="rp-row">
           <button className="rp-b s" onClick={() => onJump(-10)}>−10s</button>
-          <button className="rp-b" onClick={onPlay} aria-label="Play">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z" /></svg>
-          </button>
-          <button className="rp-b" onClick={onPause} aria-label="Pause">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
+          <button className="rp-b" onClick={onToggle} aria-label={playing ? 'Pause' : 'Play'}>
+            {playing ? (
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
+            ) : (
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z" /></svg>
+            )}
           </button>
           <button className="rp-b s" onClick={() => onJump(10)}>+10s</button>
         </div>
