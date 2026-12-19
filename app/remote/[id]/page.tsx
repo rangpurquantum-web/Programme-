@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import RemoteBtns from '@/components/RemoteBtns';
 import RemotePlayer from '@/components/RemotePlayer';
+import RemoteLive from '@/components/RemoteLive';
 import { useRemoteBtns, type RBtn } from '@/lib/useRemoteBtns';
 
 type Tab = 'my' | 'tag' | 'audio' | 'video';
@@ -349,20 +350,9 @@ export default function Remote({ params }: { params: { id: string } }) {
           )}
         </div>
 
-        <div className="np">{M ? `${mk === 'audio' ? '🎵' : '🎬'} ${M.name || ''}  ${fmt(pos)}${M.dur ? ' / ' + fmt(M.dur) : ''}` : ''}</div>
-        <div className="media">
-          <button className={`mb dim ${M ? '' : 'off'}`} onClick={() => jump(-10)}>−10s</button>
-          <button className={`mb big ${M ? '' : 'off'}`} onClick={toggle} aria-label={M?.playing && !ended ? 'Pause' : 'Play'}>
-            {M?.playing && !ended ? (
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
-            ) : (
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z" /></svg>
-            )}
-          </button>
-          <button className={`mb dim ${M ? '' : 'off'}`} onClick={() => jump(10)}>+10s</button>
-        </div>
         {err && <div className="err">{err}</div>}
       </div>
+      <RemoteLive id={params.id} />
       <RemotePlayer
         M={M}
         mk={mk}
