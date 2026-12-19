@@ -1,8 +1,10 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import RemoteBtns from '@/components/RemoteBtns';
+import { useRemoteBtns, type RBtn } from '@/lib/useRemoteBtns';
 
-type Tab = 'tag' | 'audio' | 'video';
+type Tab = 'my' | 'tag' | 'audio' | 'video';
 
 const IC: Record<string, string> = {
   moon: 'M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z',
@@ -60,6 +62,10 @@ const CSS = `
 .rm h1 small{display:block;font-size:12px;font-weight:400;color:#8b95b8;margin-top:1px}
 .rm .pill{font-size:12px;font-weight:700;width:34px;text-align:right;color:#b3bad3}
 .rm .pill.on{color:#e0344a}
+.rm .hr{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:34px}
+.rm .pill{width:auto}
+.rm .edbtn{all:unset;box-sizing:border-box;width:34px;height:34px;border-radius:50%;background:#e8eefc;color:#4a46e0;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.rm .edbtn.on{background:#4a46e0;color:#fff}
 .rm .circles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;justify-items:center;margin-bottom:6px}
 .rm .cw{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12.5px;color:#4a5280}
 .rm .c{all:unset;box-sizing:border-box;width:66px;height:66px;border-radius:50%;background:#4a46e0;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .08s,background .15s}
@@ -102,7 +108,7 @@ export default function Remote({ params }: { params: { id: string } }) {
   const [p, setP] = useState<any>(null);
   const [err, setErr] = useState('');
   const [skew, setSkew] = useState(0);
-  const [tab, setTab] = useState<Tab>('tag');
+  const [tab, setTab] = useState<Tab>('my');
   const [sec, setSec] = useState('');
   const [busy, setBusy] = useState('');
   const [volLocal, setVolLocal] = useState<number | null>(null);
@@ -111,6 +117,10 @@ export default function Remote({ params }: { params: { id: string } }) {
   pRef.current = p;
   const lastVol = useRef(0);
   const volRef = useRef<number | null>(null);
+  const [edit, setEdit] = useState(false);
+  const skewRef = useRef(0);
+  skewRef.current = skew;
+  const rb = useRemoteBtns(patch, () => ({ ui: pRef.current?.ui || {}, skew: skewRef.current, list: pRef.current?.ui?.lowerList || [] }));
 
   const load = useCallback(async () => {
     try {
@@ -175,6 +185,7 @@ export default function Remote({ params }: { params: { id: string } }) {
   const same = (x: any) => !!(lower && lower.on && lower.name === x.name && (lower.sub || '') === (x.sub || '') && (lower.details || '') === (x.details || '') && (lower.cid || 0) === (x.cid || 0));
   function tapTag(x: any) {
     if (x.look === 'act') return;
+    rb.stop(false);
     if (same(x)) {
       if (x.look === 'quiz' && !lower.reveal) patch({ ui: { lower: { ...lower, reveal: true } } });
       else patch({ ui: { lower: { ...lower, on: false } } });
@@ -183,6 +194,7 @@ export default function Remote({ params }: { params: { id: string } }) {
     patch({ ui: { lower: { ...x, on: true, n: Date.now() } } });
   }
   function hideTags() {
+    rb.stop(false);
     const u: any = {};
     if (ui.lower) u.lower = { ...ui.lower, on: false };
     if (ui.banner) u.banner = { ...ui.banner, on: false };
@@ -207,6 +219,7 @@ export default function Remote({ params }: { params: { id: string } }) {
     updM({ off: Math.max(0, M.dur ? Math.min(M.dur - 0.5, t) : t) });
   };
   async function startMedia(kind: 'audio' | 'video', it: any) {
+    rb.stop(false);
     const cur = ui[kind];
     if (cur?.url === it.url) {
       const ps = posOf(cur);
@@ -262,7 +275,10 @@ export default function Remote({ params }: { params: { id: string } }) {
         <div className="top">
           <Link className="back" href={`/control/${params.id}`} aria-label="Controller">‹</Link>
           <h1>Remote Control<small>{p.title}</small></h1>
-          <span className={`pill ${p.isLive ? 'on' : ''}`}>{p.isLive ? '● LIVE' : ''}</span>
+          <div className="hr">
+            <span className={`pill ${p.isLive ? 'on' : ''}`}>{p.isLive ? '● LIVE' : ''}</span>
+            <button className={`edbtn ${edit ? 'on' : ''}`} onClick={() => { setEdit((e) => !e); setTab('my'); }} aria-label="Edit">{edit ? '✓' : '✎'}</button>
+          </div>
         </div>
 
         <div className="circles">
@@ -292,6 +308,7 @@ export default function Remote({ params }: { params: { id: string } }) {
         </div>
 
         <div className="tabs">
+          <button className={`tab ${tab === 'my' ? 'on' : ''}`} onClick={() => setTab('my')}>বাটন</button>
           <button className={`tab ${tab === 'tag' ? 'on' : ''}`} onClick={() => setTab('tag')}>Tag</button>
           <button className={`tab ${tab === 'audio' ? 'on' : ''}`} onClick={() => setTab('audio')}>Audio</button>
           <button className={`tab ${tab === 'video' ? 'on' : ''}`} onClick={() => setTab('video')}>Video</button>
@@ -306,6 +323,19 @@ export default function Remote({ params }: { params: { id: string } }) {
         )}
 
         <div className="keys">
+          {tab === 'my' && (
+            <RemoteBtns
+              btns={(ui.remoteBtns || []) as RBtn[]}
+              edit={edit}
+              tags={tags.filter((x) => x.look !== 'act')}
+              audios={audioList}
+              videos={videoList}
+              run={rb.run}
+              onStart={rb.start}
+              onStop={() => rb.stop(true)}
+              onSave={(next) => patch({ ui: { remoteBtns: next } })}
+            />
+          )}
           {tab === 'tag' && shownTags.map(({ x, i }) => (
             <button key={i} className={`k ${same(x) ? 'on' : ''}`} onClick={() => tapTag(x)}>
               <span>{x.name}{x.sub ? <small>{x.sub}</small> : null}</span>
