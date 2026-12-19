@@ -8,7 +8,7 @@ type BIPEvent = Event & {
 
 const KEY = 'pf-install-dismissed';
 
-export default function InstallButton() {
+export default function InstallButton({ label = 'Controller' }: { label?: string }) {
   const [ev, setEv] = useState<BIPEvent | null>(null);
   const [show, setShow] = useState(false);
   const [ios, setIos] = useState(false);
@@ -19,7 +19,7 @@ export default function InstallButton() {
       window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
     let dismissed = false;
     try {
-      dismissed = localStorage.getItem(KEY) === '1';
+      dismissed = localStorage.getItem(KEY + label) === '1';
     } catch {}
     if (standalone || dismissed) return;
     setShow(true);
@@ -58,7 +58,7 @@ export default function InstallButton() {
 
   function close() {
     try {
-      localStorage.setItem(KEY, '1');
+      localStorage.setItem(KEY + label, '1');
     } catch {}
     setShow(false);
   }
@@ -66,7 +66,7 @@ export default function InstallButton() {
   return (
     <div style={{ background: '#10172e', color: '#fff', borderBottom: '1px solid #1d2748', padding: '8px 12px', fontFamily: '"Hind Siliguri",system-ui,sans-serif', fontSize: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span style={{ flex: 1 }}>📲 Controller-কে অ্যাপ হিসেবে রাখুন</span>
+        <span style={{ flex: 1 }}>📲 {label}-কে অ্যাপ হিসেবে রাখুন</span>
         <button
           onClick={install}
           style={{ border: 0, borderRadius: 99, padding: '8px 16px', fontWeight: 700, fontSize: 14, cursor: 'pointer', background: 'linear-gradient(135deg,#f5c04a,#e8913a)', color: '#111' }}

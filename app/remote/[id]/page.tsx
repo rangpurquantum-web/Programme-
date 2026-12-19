@@ -104,6 +104,15 @@ const CSS = `
 .rm .mb.off{opacity:.35}
 .rm .err{color:#e0344a;font-size:13px;text-align:center;margin-top:12px}
 .rm .empty{grid-column:1/-1;text-align:center;color:#8b95b8;font-size:14px;padding:14px 0}
+.rm{height:100dvh;min-height:0;overflow:hidden}
+.rm .card{height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+@media(min-width:520px){.rm{height:auto;min-height:100vh;padding:24px 0;overflow:auto}.rm .card{height:min(820px,calc(100dvh - 48px))}}
+.rm .top{margin-bottom:8px;flex:none}
+.rm .circles{flex:none;gap:8px 10px;margin-bottom:8px}
+.rm .c{width:56px;height:56px}
+.rm .cw{gap:3px;font-size:12px}
+.rm .keys{flex:1;min-height:0;display:flex;flex-direction:column}
+.rm .err{flex:none;margin-top:6px}
 `;
 
 export default function Remote({ params }: { params: { id: string } }) {

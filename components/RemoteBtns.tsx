@@ -22,10 +22,12 @@ function probe(url: string, kind: 'audio' | 'video'): Promise<number> {
 const PER = 10;
 
 const PAGE_CSS = `
-.rm .rbpg{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
+.rm .rbwrap{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;grid-column:1/-1}
+.rm .rbpg{display:flex;flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
 .rm .rbpg::-webkit-scrollbar{display:none}
-.rm .rbpage{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;box-sizing:border-box;padding:6px 6px 0}
-.rm .rbdots{display:flex;justify-content:center;gap:7px;margin-top:10px}
+.rm .rbpage{flex:0 0 100%;min-width:0;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(38px,64px);gap:8px;align-content:start;box-sizing:border-box;padding:6px 6px 0}
+.rm .rbpage .k{min-height:0}
+.rm .rbdots{flex:none;display:flex;justify-content:center;gap:7px;margin-top:10px}
 .rm .rbdots i{width:7px;height:7px;border-radius:50%;background:#c9d6f7}
 .rm .rbdots i.on{background:#4a46e0}
 `;
@@ -38,7 +40,7 @@ function Pager({ children }: { children: ReactNode }) {
   const [pg, setPg] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
   return (
-    <div style={{ gridColumn: '1 / -1', minWidth: 0 }}>
+    <div className="rbwrap">
       <style>{PAGE_CSS}</style>
       <div className="rbpg" ref={ref} onScroll={(e) => setPg(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
         {pages.map((c, i) => (
