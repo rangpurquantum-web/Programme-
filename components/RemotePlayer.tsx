@@ -23,7 +23,8 @@ const CSS = `
 .rp-b.s{width:46px;background:none;color:#8b95b8;font-size:14px;font-weight:600}
 .rp-stop{all:unset;box-sizing:border-box;text-align:center;padding:10px;border-radius:12px;background:#fde8eb;color:#e0344a;font-weight:600;font-size:14px;cursor:pointer}
 .rp-vol{width:100%;accent-color:#4a46e0}
-.rp-vl{font-size:13px;color:#4a5280;display:flex;justify-content:space-between}
+.rp-vl{font-size:13px;color:#4a5280;display:flex;align-items:center;justify-content:space-between}
+.rp-m{all:unset;font-size:22px;cursor:pointer;padding:2px 6px}
 `;
 
 export default function RemotePlayer({
@@ -31,6 +32,8 @@ export default function RemotePlayer({
   mk,
   pos,
   vol,
+  muted,
+  onMute,
   playing,
   onToggle,
   onJump,
@@ -42,6 +45,8 @@ export default function RemotePlayer({
   mk: 'audio' | 'video' | null;
   pos: number;
   vol: number;
+  muted: boolean;
+  onMute: () => void;
   playing: boolean;
   onToggle: () => void;
   onJump: (d: number) => void;
@@ -80,7 +85,7 @@ export default function RemotePlayer({
           <button className="rp-b s" onClick={() => onJump(10)}>+10s</button>
         </div>
         <div>
-          <div className="rp-vl"><span>Volume</span><span>{vol}</span></div>
+          <div className="rp-vl"><button className="rp-m" onClick={onMute} aria-label="Mute">{muted ? '🔇' : '🔊'}</button><span>Volume {vol}</span></div>
           <input className="rp-vol" type="range" min={0} max={100} value={vol} onChange={(e) => onVol(Number(e.target.value) / 100)} onPointerUp={onVolEnd} onKeyUp={onVolEnd} aria-label="Volume" />
         </div>
         <button className="rp-stop" onClick={() => { onStop(); setOpen(false); }}>■ বন্ধ করো</button>

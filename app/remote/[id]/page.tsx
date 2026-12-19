@@ -380,34 +380,6 @@ export default function Remote({ params }: { params: { id: string } }) {
           {tab === 'video' && videoList.length === 0 && <div className="empty">কোনো ভিডিও নেই। কন্ট্রোলারে যোগ করলে এখানে আসবে।</div>}
         </div>
 
-        <div className="lab">Volume</div>
-        <div className="volrow">
-          <button className={`mute ${curVol > 0 ? '' : 'off'}`} onClick={toggleMute} aria-label="Mute"><Ic d={curVol > 0 ? IC.speaker : IC.muted} s={24} /></button>
-          <div className="vol">
-            <div className="fill" style={{ width: `${volShown}%` }} />
-            <div className="num">{volShown}</div>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={volShown}
-              onChange={(e) => {
-                const v = Number(e.target.value) / 100;
-                volRef.current = v;
-                setVolLocal(v);
-                const n = Date.now();
-                if (n - lastVol.current > 250) {
-                  lastVol.current = n;
-                  sendVol(v);
-                }
-              }}
-              onPointerUp={endVol}
-              onKeyUp={endVol}
-              aria-label="Volume"
-            />
-          </div>
-        </div>
-
         <div className="np">{M ? `${mk === 'audio' ? '🎵' : '🎬'} ${M.name || ''}  ${fmt(pos)}${M.dur ? ' / ' + fmt(M.dur) : ''}` : ''}</div>
         <div className="media">
           <button className={`mb dim ${M ? '' : 'off'}`} onClick={() => jump(-10)}>−10s</button>
@@ -427,6 +399,8 @@ export default function Remote({ params }: { params: { id: string } }) {
         mk={mk}
         pos={pos}
         vol={volShown}
+        muted={curVol <= 0}
+        onMute={toggleMute}
         playing={!!M?.playing && !ended}
         onToggle={toggle}
         onJump={jump}
