@@ -9,6 +9,7 @@ export type RStep = {
   mode: 'hold' | 'secs' | 'media' | 'cycle';
   secs: number;
   each: number;
+  tickerText?: string;
 };
 export type RBtn = { id: string; name: string; steps: RStep[]; kind?: 'prev' | 'next'; at?: string; auto?: boolean };
 type Ctx = { ui: any; skew: number; list: any[] };
@@ -20,7 +21,7 @@ export function useRemoteBtns(patch: (b: any) => any, getCtx: () => Ctx) {
   const gen = useRef(0);
   const t1 = useRef<any>(null);
   const t2 = useRef<any>(null);
-  const cur = useRef<{ tag: any; key: 'audio' | 'video' | null; ticker: boolean }>({ tag: null, key: null, ticker: false });
+  const cur = useRef<{ tag: any; key: 'audio' | 'video' | null; ticker: boolean; tickOrig: any }>({ tag: null, key: null, ticker: false, tickOrig: null });
   const pat = useRef(patch);
   pat.current = patch;
   const ctx = useRef(getCtx);
@@ -53,26 +54,34 @@ export function useRemoteBtns(patch: (b: any) => any, getCtx: () => Ctx) {
     };
   }, [running]);
 
-  function stop(hide = true) {
+  // Stops the timers only (nothing is sent to the screen).
+  function halt() {
     gen.current++;
     clear();
+    setRun(null);
+  }
+
+  // Ends the run: its scrolling text always ends too; tag and media are hidden when hide is true.
+  function stop(hide = true) {
+    halt();
     const c = cur.current;
+    const u: any = {};
+    if (c.ticker) {
+      const tk = ctx.current().ui?.ticker;
+      u.ticker = { ...(c.tickOrig || tk || {}), on: false };
+    }
     if (hide) {
-      const u: any = {};
       if (c.tag) u.lower = { ...c.tag, on: false };
       if (c.key) u[c.key] = null;
-      const tk = ctx.current().ui?.ticker;
-      if (c.ticker && tk) u.ticker = { ...tk, on: false };
-      if (Object.keys(u).length) pat.current({ ui: u });
     }
-    cur.current = { tag: null, key: null, ticker: false };
-    setRun(null);
+    if (Object.keys(u).length) pat.current({ ui: u });
+    cur.current = { tag: null, key: null, ticker: false, tickOrig: null };
   }
 
   function start(btn: RBtn) {
     const steps = btn.steps || [];
     if (!steps.length) return;
-    stop(false);
+    halt();
     const g = gen.current;
 
     const exec = (k: number) => {
@@ -99,11 +108,13 @@ export function useRemoteBtns(patch: (b: any) => any, getCtx: () => Ctx) {
         u[m.kind] = { url: m.url, name: m.name, dur: m.dur, playing: true, off: 0, at: Date.now() + skew, vol, n: Date.now(), loop: false };
         cur.current.key = m.kind;
       }
-      if (s.ticker && ui?.ticker?.text) {
-        u.ticker = { ...ui.ticker, on: true };
+      const txt = (s.tickerText || '').trim() || ui?.ticker?.text || '';
+      if (s.ticker && txt) {
+        if (!cur.current.ticker) cur.current.tickOrig = ui?.ticker || null;
+        u.ticker = { ...(ui?.ticker || {}), text: txt, on: true };
         cur.current.ticker = true;
-      } else if (!s.ticker && cur.current.ticker && ui?.ticker) {
-        u.ticker = { ...ui.ticker, on: false };
+      } else if (!s.ticker && cur.current.ticker) {
+        u.ticker = { ...(cur.current.tickOrig || ui?.ticker || {}), on: false };
         cur.current.ticker = false;
       }
       if (tags.length) {

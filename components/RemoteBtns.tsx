@@ -180,6 +180,8 @@ export default function RemoteBtns({
     if (d.auto && !d.at) return setErr('সময় দিন।');
     const bad = d.steps.findIndex((s) => !s.tags.length && !s.media && !s.ticker);
     if (bad >= 0) return setErr(`ধাপ ${bad + 1}-এ কিছুই বাছা হয়নি।`);
+    const bt = d.steps.findIndex((s) => s.ticker && !(s.tickerText || '').trim());
+    if (bt >= 0) return setErr(`ধাপ ${bt + 1}: স্ক্রলিং টেক্সট লিখুন।`);
     const name = d.name.trim() || d.steps[0].tags[0]?.name || d.steps[0].media?.name || 'বাটন';
     const b = { ...d, name };
     onSave(at >= 0 ? btns.map((x, k) => (k === at ? b : x)) : [...btns, b]);
@@ -267,6 +269,12 @@ export default function RemoteBtns({
                   <input type="checkbox" id={`tk${si}`} checked={!!s.ticker} onChange={(e) => setStep(si, { ticker: e.target.checked })} />
                   <label htmlFor={`tk${si}`} style={{ margin: 0 }}>নিচ দিয়ে স্ক্রলিং টেক্সট চলবে</label>
                 </div>
+                {s.ticker && (
+                  <label>
+                    স্ক্রলিং টেক্সট
+                    <input type="text" value={s.tickerText || ''} onChange={(e) => setStep(si, { tickerText: e.target.value })} placeholder="যা নিচ দিয়ে চলবে সেটা লিখুন" />
+                  </label>
+                )}
 
                 <label>
                   এই ধাপ কখন শেষ হবে
