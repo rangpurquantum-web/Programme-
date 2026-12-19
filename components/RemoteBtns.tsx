@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { Children, useRef, useState, type ReactNode } from 'react';
 import type { RBtn, RStep } from '@/lib/useRemoteBtns';
 
 function probe(url: string, kind: 'audio' | 'video'): Promise<number> {
@@ -17,6 +17,43 @@ function probe(url: string, kind: 'audio' | 'video'): Promise<number> {
     };
     el.src = url;
   });
+}
+
+const PER = 10;
+
+const PAGE_CSS = `
+.rm .rbpg{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
+.rm .rbpg::-webkit-scrollbar{display:none}
+.rm .rbpage{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;box-sizing:border-box;padding:6px 6px 0}
+.rm .rbdots{display:flex;justify-content:center;gap:7px;margin-top:10px}
+.rm .rbdots i{width:7px;height:7px;border-radius:50%;background:#c9d6f7}
+.rm .rbdots i.on{background:#4a46e0}
+`;
+
+// Shows 10 buttons at a time; swipe left to see the next 10.
+function Pager({ children }: { children: ReactNode }) {
+  const items = Children.toArray(children);
+  const pages: ReactNode[][] = [];
+  for (let i = 0; i < items.length; i += PER) pages.push(items.slice(i, i + PER));
+  const [pg, setPg] = useState(0);
+  const ref = useRef<HTMLDivElement>(null);
+  return (
+    <div style={{ gridColumn: '1 / -1', minWidth: 0 }}>
+      <style>{PAGE_CSS}</style>
+      <div className="rbpg" ref={ref} onScroll={(e) => setPg(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
+        {pages.map((c, i) => (
+          <div className="rbpage" key={i}>{c}</div>
+        ))}
+      </div>
+      {pages.length > 1 && (
+        <div className="rbdots">
+          {pages.map((_, i) => (
+            <i key={i} className={i === pg ? 'on' : ''} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 const CSS = `
@@ -152,6 +189,7 @@ export default function RemoteBtns({
   return (
     <>
       <style>{CSS}</style>
+      <Pager>
       {btns.map((b, i) =>
         edit ? (
           <div key={b.id} className="rbcell">
@@ -179,6 +217,7 @@ export default function RemoteBtns({
       {edit && !btns.some((x) => x.kind === 'prev') && <button className="k add" onClick={() => onSave([...btns, { id: uid(), name: '◂ Previous', kind: 'prev', steps: [] }])}>＋ ◂ Previous (স্থায়ী)</button>}
       {edit && !btns.some((x) => x.kind === 'next') && <button className="k add" onClick={() => onSave([...btns, { id: uid(), name: 'Next ▸', kind: 'next', steps: [] }])}>＋ Next ▸ (স্থায়ী)</button>}
       {!edit && btns.length === 0 && <div className="empty">কোনো বাটন নেই। উপরে ডানের ✎ চেপে বাটন বানান।</div>}
+      </Pager>
 
       {d && (
         <div className="rbov" onClick={(e) => e.target === e.currentTarget && setD(null)}>
