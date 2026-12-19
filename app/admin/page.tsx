@@ -28,6 +28,31 @@ export default function Home() {
     load();
   }
 
+  const [bgs, setBgs] = useState<{ id: string; name: string; value: string }[]>([]);
+  const [bgName, setBgName] = useState('');
+  const [bgKind, setBgKind] = useState<'image' | 'code' | 'night'>('image');
+  const [bgText, setBgText] = useState('');
+  async function loadBgs() {
+    try {
+      const r = await fetch('/api/backgrounds', { cache: 'no-store' });
+      if (r.ok) setBgs(await r.json());
+    } catch {}
+  }
+  useEffect(() => { loadBgs(); }, []);
+  async function addBg() {
+    const name = bgName.trim();
+    const t = bgText.trim();
+    const value = bgKind === 'night' ? 'night' : bgKind === 'code' ? (t ? 'code:' + bgText : '') : t;
+    if (!name || !value) { setErr('নাম আর ব্যাকগ্রাউন্ড দুটোই দিন।'); return; }
+    const r = await fetch('/api/backgrounds', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, value }) });
+    if (r.ok) { setBgName(''); setBgText(''); setErr(''); loadBgs(); } else setErr('সেভ হয়নি।');
+  }
+  async function delBg(id: string) {
+    if (!confirm('এই ব্যাকগ্রাউন্ড মুছবেন?')) return;
+    await fetch('/api/backgrounds?id=' + id, { method: 'DELETE' });
+    loadBgs();
+  }
+
   return (
     <main className="wrap">
       <h1>ProgramFlow</h1>
@@ -47,6 +72,35 @@ export default function Home() {
           <div className="row" style={{ margin: 0 }}>
             <Link className="btn" href={`/program/${p._id}`}>Open</Link>
             <button className="ghost" onClick={() => remove(p._id)}>Delete</button>
+          </div>
+        </div>
+      ))}
+
+      <h2 style={{ marginTop: 32 }}>ব্যাকগ্রাউন্ড লাইব্রেরি</h2>
+      <p className="sub">এখানে সেভ করলে যেকোনো প্রোগ্রামের Look ট্যাব থেকে এক টাচে ব্যবহার করা যাবে।</p>
+      <div className="row"><input value={bgName} onChange={(e) => setBgName(e.target.value)} placeholder="নাম (যেমন: তারার আকাশ)" /></div>
+      <div className="row">
+        <select value={bgKind} onChange={(e) => setBgKind(e.target.value as 'image' | 'code' | 'night')} style={{ width: '100%', padding: 12, fontSize: 16 }}>
+          <option value="image">ছবির লিংক</option>
+          <option value="code">কাস্টম কোড (HTML/CSS/JS)</option>
+          <option value="night">নাইট স্কাই</option>
+        </select>
+      </div>
+      {bgKind !== 'night' && (
+        <div className="row">
+          <textarea value={bgText} onChange={(e) => setBgText(e.target.value)} rows={bgKind === 'code' ? 8 : 2} placeholder={bgKind === 'code' ? '<style>...</style>' : 'https://... বা /sky.jpg'} style={{ width: '100%', boxSizing: 'border-box', fontSize: 15 }} />
+        </div>
+      )}
+      <div className="row"><button onClick={addBg}>সেভ করুন</button></div>
+      {bgs.length === 0 && <div className="empty">এখনো কোনো ব্যাকগ্রাউন্ড সেভ করা নেই।</div>}
+      {bgs.map((b) => (
+        <div className="item" key={b.id}>
+          <div>
+            <strong>{b.name}</strong>
+            <small>{b.value === 'night' ? 'নাইট স্কাই' : b.value.startsWith('code:') ? 'কাস্টম কোড' : b.value}</small>
+          </div>
+          <div className="row" style={{ margin: 0 }}>
+            <button className="ghost" onClick={() => delBg(b.id)}>Delete</button>
           </div>
         </div>
       ))}

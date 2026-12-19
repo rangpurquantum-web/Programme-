@@ -206,6 +206,19 @@ export default function Control({ params }: { params: { id: string } }) {
   const [now, setNow] = useState(Date.now());
   const [skew, setSkew] = useState(0);
   const [prevCam, setPrevCam] = useState(0);
+  const [lib, setLib] = useState<{ id: string; name: string; value: string }[]>([]);
+  const [bgName, setBgName] = useState('');
+  const loadLib = useCallback(async () => {
+    try {
+      const r = await fetch('/api/backgrounds', { cache: 'no-store' });
+      if (r.ok) setLib(await r.json());
+    } catch {}
+  }, []);
+  useEffect(() => {
+    loadLib();
+    window.addEventListener('bg-changed', loadLib);
+    return () => window.removeEventListener('bg-changed', loadLib);
+  }, [loadLib]);
   const set = (k: string, v: string) => setF((o) => ({ ...o, [k]: v }));
 
   // Reads the length of older slides by itself, so every slide knows when it ends.
@@ -266,6 +279,13 @@ export default function Control({ params }: { params: { id: string } }) {
   async function save(patch: Partial<P>) {
     const r = await fetch(`/api/programs/${params.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
     if (r.ok) setP(await r.json());
+  }
+
+  async function saveBg() {
+    const name = bgName.trim();
+    if (!name || !p || !p.background) return;
+    const r = await fetch('/api/backgrounds', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, value: p.background }) });
+    if (r.ok) { setBgName(''); window.dispatchEvent(new Event('bg-changed')); }
   }
 
   async function pick(k: MediaKey, file?: File) {
@@ -584,6 +604,19 @@ export default function Control({ params }: { params: { id: string } }) {
               <button onClick={() => { if (bg.trim()) { save({ background: bg.trim() }); } }}>Use image</button>
             </div>
             <p className="hint" style={{ marginBottom: 0 }}>Now: {bgNow === 'night' ? 'Night sky' : bgNow.startsWith('code:') ? 'Custom code' : bgNow || 'Plain'}</p>
+            <div style={{ marginTop: 14 }}>
+              <p className="hint" style={{ margin: '0 0 8px' }}>সেভ করা ব্যাকগ্রাউন্ড</p>
+              {lib.length === 0 && <p className="hint">এখনো নেই। Admin পেজে যোগ করুন, বা নিচে বর্তমানটা সেভ করুন।</p>}
+              {lib.map((b) => (
+                <button key={b.id} className={`ghost ${bgNow === b.value ? 'on' : ''}`} style={{ width: '100%', textAlign: 'left', marginBottom: 6 }} onClick={() => save({ background: b.value })}>{b.name}</button>
+              ))}
+              {bgNow && (
+                <div className="row" style={{ marginTop: 8, marginBottom: 0 }}>
+                  <input value={bgName} onChange={(e) => setBgName(e.target.value)} placeholder="বর্তমানটা সেভ করতে নাম দিন" />
+                  <button onClick={saveBg}>⭐ সেভ</button>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="card">

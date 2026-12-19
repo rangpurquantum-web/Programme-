@@ -23,6 +23,12 @@ export async function db() {
       await pool.query(`ALTER TABLE programs ADD COLUMN IF NOT EXISTS background text NOT NULL DEFAULT ''`);
       await pool.query(`ALTER TABLE programs ADD COLUMN IF NOT EXISTS shown_at timestamptz`);
       await pool.query(`ALTER TABLE programs ADD COLUMN IF NOT EXISTS ui jsonb NOT NULL DEFAULT '{}'`);
+      await pool.query(`CREATE TABLE IF NOT EXISTS backgrounds (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        name text NOT NULL,
+        value text NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now()
+      )`);
     })().catch((e) => {
       g._ready = undefined;
       throw e;
