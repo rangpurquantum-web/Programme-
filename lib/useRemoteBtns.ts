@@ -10,7 +10,7 @@ export type RStep = {
   secs: number;
   each: number;
 };
-export type RBtn = { id: string; name: string; steps: RStep[] };
+export type RBtn = { id: string; name: string; steps: RStep[]; kind?: 'prev' | 'next'; at?: string; auto?: boolean };
 type Ctx = { ui: any; skew: number; list: any[] };
 
 // Runs a custom remote button: step by step, each step shows its tags (one after another if

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import RemoteBtns from '@/components/RemoteBtns';
+import RemotePlayer from '@/components/RemotePlayer';
 import { useRemoteBtns, type RBtn } from '@/lib/useRemoteBtns';
 
 type Tab = 'my' | 'tag' | 'audio' | 'video';
@@ -121,6 +122,32 @@ export default function Remote({ params }: { params: { id: string } }) {
   const skewRef = useRef(0);
   skewRef.current = skew;
   const rb = useRemoteBtns(patch, () => ({ ui: pRef.current?.ui || {}, skew: skewRef.current, list: pRef.current?.ui?.lowerList || [] }));
+  const rbRef = useRef(rb);
+  rbRef.current = rb;
+  const firedRef = useRef('');
+  useEffect(() => {
+    const dhaka = () => {
+      const q = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(Date.now() + skewRef.current));
+      const g = (t: string) => Number(q.find((x) => x.type === t)?.value);
+      return { day: g('year') + '-' + g('month') + '-' + g('day'), min: (g('hour') % 24) * 60 + g('minute') };
+    };
+    const armed = dhaka();
+    const id = setInterval(() => {
+      const n = dhaka();
+      for (const b of ((pRef.current?.ui?.remoteBtns || []) as RBtn[])) {
+        if (!b.auto || !b.at || b.kind) continue;
+        const [hh, mm] = b.at.split(':').map(Number);
+        const target = (hh || 0) * 60 + (mm || 0);
+        const diff = n.min - target;
+        const key = n.day + '|' + b.id + '|' + b.at;
+        if (diff < 0 || diff > 2 || firedRef.current.includes(key)) continue;
+        if (n.day === armed.day && armed.min > target) continue;
+        firedRef.current += ';' + key;
+        rbRef.current.start(b);
+      }
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -334,6 +361,7 @@ export default function Remote({ params }: { params: { id: string } }) {
               onStart={rb.start}
               onStop={() => rb.stop(true)}
               onSave={(next) => patch({ ui: { remoteBtns: next } })}
+              onAct={(k) => (k === 'prev' ? idx > 0 && patch({ currentIndex: idx - 1, ui: { cam: 0, blank: false } }) : idx < last && patch({ currentIndex: idx + 1, ui: { cam: 0, blank: false } }))}
             />
           )}
           {tab === 'tag' && shownTags.map(({ x, i }) => (
@@ -395,6 +423,26 @@ export default function Remote({ params }: { params: { id: string } }) {
         </div>
         {err && <div className="err">{err}</div>}
       </div>
+      <RemotePlayer
+        M={M}
+        mk={mk}
+        pos={pos}
+        vol={volShown}
+        onPlay={() => M && (ended ? updM({ off: 0, playing: true }) : updM({ playing: true }))}
+        onPause={() => M && updM({ playing: false })}
+        onJump={jump}
+        onStop={() => mk && patch({ ui: { [mk]: null } })}
+        onVol={(v) => {
+          volRef.current = v;
+          setVolLocal(v);
+          const n = Date.now();
+          if (n - lastVol.current > 250) {
+            lastVol.current = n;
+            sendVol(v);
+          }
+        }}
+        onVolEnd={endVol}
+      />
     </main>
   );
 }

@@ -32,7 +32,7 @@ const CSS = `
 .rm .rbov{position:fixed;inset:0;background:rgba(20,24,50,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .rm .rbm{background:#fff;width:100%;max-width:440px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px 26px;box-sizing:border-box}
 .rm .rbm h2{margin:0 0 6px;font-size:17px}
-.rm .rbm input[type=text],.rm .rbm input[type=number],.rm .rbm select{width:100%;box-sizing:border-box;padding:9px 10px;font-size:15px;border:1px solid #c9d6f7;border-radius:10px;background:#f6f8ff;color:#1c2140;margin-top:4px;font-family:inherit}
+.rm .rbm input[type=text],.rm .rbm input[type=number],.rm .rbm input[type=time],.rm .rbm select{width:100%;box-sizing:border-box;padding:9px 10px;font-size:15px;border:1px solid #c9d6f7;border-radius:10px;background:#f6f8ff;color:#1c2140;margin-top:4px;font-family:inherit}
 .rm .rbm label{display:block;font-size:13px;color:#4a5280;margin-top:10px}
 .rm .rbm .hint{font-size:12px;color:#8b95b8;margin-top:4px}
 .rm .rbst{border:1px solid #dfe6fb;border-radius:14px;padding:10px;margin-top:12px;background:#fbfcff}
@@ -66,6 +66,7 @@ export default function RemoteBtns({
   onStart,
   onStop,
   onSave,
+  onAct,
 }: {
   btns: RBtn[];
   edit: boolean;
@@ -76,6 +77,7 @@ export default function RemoteBtns({
   onStart: (b: RBtn) => void;
   onStop: () => void;
   onSave: (next: RBtn[]) => void;
+  onAct: (k: 'prev' | 'next') => void;
 }) {
   const [d, setD] = useState<RBtn | null>(null);
   const [at, setAt] = useState(-1);
@@ -138,6 +140,7 @@ export default function RemoteBtns({
   };
   function save() {
     if (!d) return;
+    if (d.auto && !d.at) return setErr('সময় দিন।');
     const bad = d.steps.findIndex((s) => !s.tags.length && !s.media && !s.ticker);
     if (bad >= 0) return setErr(`ধাপ ${bad + 1}-এ কিছুই বাছা হয়নি।`);
     const name = d.name.trim() || d.steps[0].tags[0]?.name || d.steps[0].media?.name || 'বাটন';
@@ -152,7 +155,7 @@ export default function RemoteBtns({
       {btns.map((b, i) =>
         edit ? (
           <div key={b.id} className="rbcell">
-            <button className="k" onClick={() => openEdit(i)}>
+            <button className="k" onClick={() => (b.kind ? undefined : openEdit(i))}>
               <span>
                 {b.name}
                 {b.steps.length > 1 ? <small>{b.steps.length} ধাপ</small> : null}
@@ -163,15 +166,18 @@ export default function RemoteBtns({
             <button className="rb x" onClick={() => del(i)} aria-label="Delete">✕</button>
           </div>
         ) : (
-          <button key={b.id} className={`k ${run?.id === b.id ? 'on' : ''}`} onClick={() => (run?.id === b.id ? onStop() : onStart(b))}>
+          <button key={b.id} className={`k ${run?.id === b.id ? 'on' : ''}`} onClick={() => (b.kind ? onAct(b.kind) : run?.id === b.id ? onStop() : onStart(b))}>
             <span>
               {b.name}
+              {b.auto && b.at && run?.id !== b.id ? <small>⏰ {b.at}</small> : null}
               {run?.id === b.id ? <small>▶ ধাপ {run.at + 1}/{b.steps.length} · আবার চাপলে বন্ধ</small> : b.steps.length > 1 ? <small>{b.steps.length} ধাপ</small> : null}
             </span>
           </button>
         )
       )}
       {edit && <button className="k add" onClick={openNew}>＋ নতুন বাটন</button>}
+      {edit && !btns.some((x) => x.kind === 'prev') && <button className="k add" onClick={() => onSave([...btns, { id: uid(), name: '◂ Previous', kind: 'prev', steps: [] }])}>＋ ◂ Previous (স্থায়ী)</button>}
+      {edit && !btns.some((x) => x.kind === 'next') && <button className="k add" onClick={() => onSave([...btns, { id: uid(), name: 'Next ▸', kind: 'next', steps: [] }])}>＋ Next ▸ (স্থায়ী)</button>}
       {!edit && btns.length === 0 && <div className="empty">কোনো বাটন নেই। উপরে ডানের ✎ চেপে বাটন বানান।</div>}
 
       {d && (
@@ -255,6 +261,19 @@ export default function RemoteBtns({
 
             <div className="rbact">
               <button className="k ghost" onClick={() => setD({ ...d, steps: [...d.steps, newStep()] })}>＋ ধাপ</button>
+            </div>
+            <div className="rbst">
+              <div className="rbchk" style={{ marginTop: 0 }}>
+                <input type="checkbox" id="rbauto" checked={!!d.auto} onChange={(e) => setD({ ...d, auto: e.target.checked, at: d.at || '08:00' })} />
+                <label htmlFor="rbauto" style={{ margin: 0 }}>⏰ নির্দিষ্ট সময়ে নিজে চালু হবে</label>
+              </div>
+              {d.auto && (
+                <label>
+                  সময় (ঢাকা, প্রতিদিন)
+                  <input type="time" value={d.at || '08:00'} onChange={(e) => setD({ ...d, at: e.target.value })} />
+                </label>
+              )}
+              <div className="hint">সময়ে চালু হতে রিমোট পেজ ফোনে খোলা থাকতে হবে।</div>
             </div>
             <div className="hint">শেষ ধাপ "চলতেই থাকবে" না হলে, শেষ ধাপের পর সব বন্ধ হয়ে যাবে।</div>
             {err && <div className="rberr">{err}</div>}
