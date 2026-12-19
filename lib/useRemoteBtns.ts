@@ -11,7 +11,7 @@ export type RStep = {
   each: number;
   tickerText?: string;
 };
-export type RBtn = { id: string; name: string; steps: RStep[]; kind?: 'prev' | 'next'; at?: string; auto?: boolean };
+export type RBtn = { id: string; name: string; steps: RStep[]; kind?: 'prev' | 'next'; at?: string; auto?: boolean; pin?: boolean };
 type Ctx = { ui: any; skew: number; list: any[] };
 
 // Runs a custom remote button: step by step, each step shows its tags (one after another if

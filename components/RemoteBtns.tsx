@@ -89,6 +89,11 @@ const CSS = `
 .rm .rbact{display:flex;gap:8px;margin-top:16px}
 .rm .rbact .k{flex:1}
 .rm .rberr{color:#e0344a;font-size:13px;margin-top:8px}
+.rm .rbpin{grid-column:1/-1;flex:none;display:grid;gap:8px;padding:6px 6px 8px;margin-bottom:6px;border-bottom:2px solid #e3eafb}
+.rm .rbpin .k{min-height:46px}
+.rm .rbpin .rbcell .k{padding:8px 24px}
+.rm .rbcell .rb.p{left:-6px;top:-6px;width:22px;height:22px;font-size:11px;background:#dfe6fb;color:#4a46e0}
+.rm .rbcell .rb.p.on{background:#4a46e0;color:#fff}
 `;
 
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -122,6 +127,7 @@ export default function RemoteBtns({
   const [at, setAt] = useState(-1);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [pinMsg, setPinMsg] = useState('');
 
   const move = (i: number, dir: number) => {
     const j = i + dir;
@@ -190,33 +196,67 @@ export default function RemoteBtns({
     setD(null);
   }
 
+  // স্থায়ী বাটন: ওপরের আলাদা সারিতে থাকে, পাতা সরালেও সরে না (সর্বোচ্চ ৩টি)
+  const pinned = btns.filter((x) => x.pin);
+  const nb = (i: number, dir: number) => {
+    let j = i + dir;
+    while (j >= 0 && j < btns.length && !!btns[j].pin !== !!btns[i].pin) j += dir;
+    return j >= 0 && j < btns.length ? j : -1;
+  };
+  const moveSame = (i: number, dir: number) => {
+    const j = nb(i, dir);
+    if (j < 0) return;
+    const n = [...btns];
+    [n[i], n[j]] = [n[j], n[i]];
+    onSave(n);
+  };
+  const togglePin = (i: number) => {
+    if (!btns[i].pin && btns.filter((x) => x.pin).length >= 3) {
+      setPinMsg('ওপরে সর্বোচ্চ ৩টি বাটন রাখা যায়।');
+      return;
+    }
+    setPinMsg('');
+    onSave(btns.map((x, k) => (k === i ? { ...x, pin: !x.pin } : x)));
+  };
+  const cell = (b: RBtn, i: number) =>
+    edit ? (
+      <div key={b.id} className="rbcell">
+        <button className="k" onClick={() => (b.kind ? undefined : openEdit(i))}>
+          <span>
+            {b.name}
+            {b.steps.length > 1 ? <small>{b.steps.length} ধাপ</small> : null}
+          </span>
+        </button>
+        <button className="rb l" disabled={nb(i, -1) < 0} onClick={() => moveSame(i, -1)} aria-label="Left">‹</button>
+        <button className="rb r" disabled={nb(i, 1) < 0} onClick={() => moveSame(i, 1)} aria-label="Right">›</button>
+        <button className="rb x" onClick={() => del(i)} aria-label="Delete">✕</button>
+        <button className={`rb p ${b.pin ? 'on' : ''}`} onClick={() => togglePin(i)} aria-label="Pin">📌</button>
+      </div>
+    ) : (
+      <button key={b.id} className={`k ${run?.id === b.id ? 'on' : ''}`} onClick={() => (b.kind ? onAct(b.kind) : run?.id === b.id ? onStop() : onStart(b))}>
+        <span>
+          {b.name}
+          {b.auto && b.at && run?.id !== b.id ? <small>⏰ {b.at}</small> : null}
+          {run?.id === b.id ? <small>▶ ধাপ {run.at + 1}/{b.steps.length} · আবার চাপলে বন্ধ</small> : b.steps.length > 1 ? <small>{b.steps.length} ধাপ</small> : null}
+        </span>
+      </button>
+    );
+
   return (
     <>
       <style>{CSS}</style>
-      <Pager>
-      {btns.map((b, i) =>
-        edit ? (
-          <div key={b.id} className="rbcell">
-            <button className="k" onClick={() => (b.kind ? undefined : openEdit(i))}>
-              <span>
-                {b.name}
-                {b.steps.length > 1 ? <small>{b.steps.length} ধাপ</small> : null}
-              </span>
-            </button>
-            <button className="rb l" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Left">‹</button>
-            <button className="rb r" disabled={i === btns.length - 1} onClick={() => move(i, 1)} aria-label="Right">›</button>
-            <button className="rb x" onClick={() => del(i)} aria-label="Delete">✕</button>
-          </div>
-        ) : (
-          <button key={b.id} className={`k ${run?.id === b.id ? 'on' : ''}`} onClick={() => (b.kind ? onAct(b.kind) : run?.id === b.id ? onStop() : onStart(b))}>
-            <span>
-              {b.name}
-              {b.auto && b.at && run?.id !== b.id ? <small>⏰ {b.at}</small> : null}
-              {run?.id === b.id ? <small>▶ ধাপ {run.at + 1}/{b.steps.length} · আবার চাপলে বন্ধ</small> : b.steps.length > 1 ? <small>{b.steps.length} ধাপ</small> : null}
-            </span>
-          </button>
-        )
+      {pinned.length > 0 && (
+        <div className="rbpin" style={{ gridTemplateColumns: `repeat(${pinned.length}, 1fr)` }}>
+          {btns.map((b, i) => (b.pin ? cell(b, i) : null))}
+        </div>
       )}
+      {edit && (
+        <div className="hint" style={{ fontSize: 12, color: pinMsg ? '#e0344a' : '#8b95b8', padding: '0 6px 4px' }}>
+          {pinMsg || '📌 চেপে বাটন ওপরে স্থায়ী রাখুন (সর্বোচ্চ ৩টি)'}
+        </div>
+      )}
+      <Pager>
+      {btns.map((b, i) => (b.pin ? null : cell(b, i)))}
       {edit && <button className="k add" onClick={openNew}>＋ নতুন বাটন</button>}
       {edit && !btns.some((x) => x.kind === 'prev') && <button className="k add" onClick={() => onSave([...btns, { id: uid(), name: '◂ Previous', kind: 'prev', steps: [] }])}>＋ ◂ Previous (স্থায়ী)</button>}
       {edit && !btns.some((x) => x.kind === 'next') && <button className="k add" onClick={() => onSave([...btns, { id: uid(), name: 'Next ▸', kind: 'next', steps: [] }])}>＋ Next ▸ (স্থায়ী)</button>}
