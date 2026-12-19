@@ -332,21 +332,6 @@ export default function Remote({ params }: { params: { id: string } }) {
           </div>
         </div>
 
-        <div className="tabs">
-          <button className={`tab ${tab === 'my' ? 'on' : ''}`} onClick={() => setTab('my')}>বাটন</button>
-          <button className={`tab ${tab === 'tag' ? 'on' : ''}`} onClick={() => setTab('tag')}>Tag</button>
-          <button className={`tab ${tab === 'audio' ? 'on' : ''}`} onClick={() => setTab('audio')}>Audio</button>
-          <button className={`tab ${tab === 'video' ? 'on' : ''}`} onClick={() => setTab('video')}>Video</button>
-        </div>
-
-        {tab === 'tag' && secs.length > 0 && (
-          <div className="chips">
-            <button className={`chip ${sec === '' ? 'on' : ''}`} onClick={() => setSec('')}>সব</button>
-            {secs.map((s) => <button key={s.id} className={`chip ${sec === s.id ? 'on' : ''}`} onClick={() => setSec(s.id)}>{s.name}</button>)}
-            {hasUnsec && <button className={`chip ${sec === '_' ? 'on' : ''}`} onClick={() => setSec('_')}>অন্যান্য</button>}
-          </div>
-        )}
-
         <div className="keys">
           {tab === 'my' && (
             <RemoteBtns
@@ -362,22 +347,6 @@ export default function Remote({ params }: { params: { id: string } }) {
               onAct={(k) => (k === 'prev' ? idx > 0 && patch({ currentIndex: idx - 1, ui: { cam: 0, blank: false } }) : idx < last && patch({ currentIndex: idx + 1, ui: { cam: 0, blank: false } }))}
             />
           )}
-          {tab === 'tag' && shownTags.map(({ x, i }) => (
-            <button key={i} className={`k ${same(x) ? 'on' : ''}`} onClick={() => tapTag(x)}>
-              <span>{x.name}{x.sub ? <small>{x.sub}</small> : null}</span>
-            </button>
-          ))}
-          {tab === 'tag' && shownTags.length === 0 && <div className="empty">কোনো ট্যাগ নেই। কন্ট্রোলারে ট্যাগ বানালে এখানে আসবে।</div>}
-
-          {tab === 'audio' && audioList.map((it, i) => (
-            <button key={i} className={`k ${ui.audio?.url === it.url ? 'on' : ''}`} onClick={() => startMedia('audio', it)}>{busy === it.url ? '…' : it.name}</button>
-          ))}
-          {tab === 'audio' && audioList.length === 0 && <div className="empty">কোনো অডিও নেই। কন্ট্রোলারে যোগ করলে এখানে আসবে।</div>}
-
-          {tab === 'video' && videoList.map((it, i) => (
-            <button key={i} className={`k ${ui.video?.url === it.url ? 'on' : ''}`} onClick={() => startMedia('video', it)}>{busy === it.url ? '…' : it.name}</button>
-          ))}
-          {tab === 'video' && videoList.length === 0 && <div className="empty">কোনো ভিডিও নেই। কন্ট্রোলারে যোগ করলে এখানে আসবে।</div>}
         </div>
 
         <div className="np">{M ? `${mk === 'audio' ? '🎵' : '🎬'} ${M.name || ''}  ${fmt(pos)}${M.dur ? ' / ' + fmt(M.dur) : ''}` : ''}</div>
