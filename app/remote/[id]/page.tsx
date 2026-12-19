@@ -327,13 +327,6 @@ export default function Remote({ params }: { params: { id: string } }) {
           </div>
         </div>
 
-        <div className="lab">Slide</div>
-        <div className="slides">
-          <button className={`k ${idx <= 0 ? 'dis' : ''}`} onClick={() => idx > 0 && patch({ currentIndex: idx - 1, ui: { cam: 0, blank: false } })}>◂ Previous</button>
-          <span className="mid">{items.length ? `${idx + 1} / ${items.length}` : '—'}</span>
-          <button className={`k ${idx >= last ? 'dis' : ''}`} onClick={() => idx < last && patch({ currentIndex: idx + 1, ui: { cam: 0, blank: false } })}>Next ▸</button>
-        </div>
-
         <div className="tabs">
           <button className={`tab ${tab === 'my' ? 'on' : ''}`} onClick={() => setTab('my')}>বাটন</button>
           <button className={`tab ${tab === 'tag' ? 'on' : ''}`} onClick={() => setTab('tag')}>Tag</button>
