@@ -31,11 +31,11 @@ const FORM_TYPES: [string, string][] = [
 const LABEL: Record<string, string> = { classic: 'Classic bar', light: 'Swinging light', icon: 'Icon + name', words: 'Words', event: 'Event', topic: 'Topic', rings: 'Rings', code: 'Code' };
 const typeOf = (p: any): string => (p.code ? 'code' : p.look && p.look !== 'code' ? p.look : 'classic');
 
-export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch: any) => any; mode?: string }) {
+export default function LowerThirdControl({ ui, save, codeOnly }: { ui: any; save: (patch: any) => any; mode?: string; codeOnly?: boolean }) {
   const l = ui?.lower;
   const all: Cfg[] = ui?.lowerList || [];
 
-  const [sec, setSec] = useState<'form' | 'code'>('form');
+  const [sec, setSec] = useState<'form' | 'code'>(codeOnly ? 'code' : 'form');
   const [ff, setFf] = useState<Cfg>({ ...DEF });
   const [fc, setFc] = useState<Cfg>({ ...DEF, look: 'code' });
   const [secs, setSecs] = useState(0);
@@ -142,10 +142,12 @@ export default function LowerThirdControl({ ui, save }: { ui: any; save: (patch:
 
   return (
     <>
-      <div className="seg" style={{ marginBottom: 14 }}>
-        <button className={`ghost ${!isCode ? 'on' : ''}`} onClick={() => go('form')}>Form</button>
-        <button className={`ghost ${isCode ? 'on' : ''}`} onClick={() => go('code')}>Custom code</button>
-      </div>
+      {!codeOnly && (
+        <div className="seg" style={{ marginBottom: 14 }}>
+          <button className={`ghost ${!isCode ? 'on' : ''}`} onClick={() => go('form')}>Form</button>
+          <button className={`ghost ${isCode ? 'on' : ''}`} onClick={() => go('code')}>Custom code</button>
+        </div>
+      )}
 
       {!isCode && (
         <>

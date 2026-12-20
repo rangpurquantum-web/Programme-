@@ -10,11 +10,12 @@ import CameraView from '@/components/CameraView';
 import { pdfSlides } from '@/lib/pdfSlides';
 import PdfImport from '@/components/PdfImport';
 import CameraPanel from '@/components/CameraPanel';
+import ProgramFiles from '@/components/ProgramFiles';
 
 type Item = { title: string; speaker?: string; text?: string; image?: string; audio?: string; video?: string; countdown?: number; duration?: number; show?: number; size?: string; font?: string; color?: string; auto?: boolean; camera?: boolean };
 type Ui = { bgList?: { name: string; value: string }[]; cam?: number; blackout?: boolean; blank?: boolean; banner?: { text: string; on: boolean }; ticker?: { text: string; on: boolean } };
 type P = { _id: string; title: string; items: Item[]; startAt: string | null; background: string; shownAt: string | null; serverNow: string; currentIndex: number; isLive: boolean; ui?: Ui };
-type Tab = 'slides' | 'add' | 'look' | 'live' | 'camera' | 'tags' | 'audio';
+type Tab = 'slides' | 'add' | 'look' | 'live' | 'camera' | 'tags' | 'audio' | 'files';
 type MediaKey = 'image' | 'audio' | 'video';
 
 const D = {
@@ -26,6 +27,7 @@ const D = {
   live: 'M12 12h.01M16.2 7.8a6 6 0 010 8.4M7.8 16.2a6 6 0 010-8.4M19 5a10 10 0 010 14M5 19A10 10 0 015 5',
   edit: 'M4 20h4L19 9l-4-4L4 16v4z',
   camera: 'M15 10l5-3v10l-5-3M4 6h10a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V7a1 1 0 011-1z',
+  files: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z',
   del: 'M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
 };
 const Ic = ({ d }: { d: string }) => (
@@ -381,10 +383,9 @@ export default function Control({ params }: { params: { id: string } }) {
 
   const tabs: { id: Tab; label: string }[] = [
     { id: 'look', label: 'Look' },
-    { id: 'tags', label: 'Tags' },
-    { id: 'audio', label: 'Audio' },
-    { id: 'camera', label: 'Camera' },
-    { id: 'live', label: 'Live' },
+    { id: 'tags', label: 'Animation' },
+    { id: 'files', label: 'Files' },
+    { id: 'live', label: 'Links' },
   ];
 
   const mediaRow = (k: MediaKey, placeholder: string) => (
@@ -642,10 +643,12 @@ export default function Control({ params }: { params: { id: string } }) {
         </>
       )}
 
+      {tab === 'files' && <ProgramFiles p={p} />}
+
       {tab === 'tags' && (
         <>
           <div className="card">
-            <LowerThirdControl ui={ui} save={save} />
+            <LowerThirdControl ui={ui} save={save} codeOnly />
           </div>
           <button className="ghost" style={{ width: '100%' }} onClick={() => window.open(window.location.pathname.replace('/program/', '/control/'), '_blank')}>Open controller ▸</button>
         </>
@@ -661,34 +664,11 @@ export default function Control({ params }: { params: { id: string } }) {
       {tab === 'live' && (
         <>
           <div className="card">
-            <h2>Broadcast</h2>
+            <h2>Controller ও Remote</h2>
             <div className="qa" style={{ marginBottom: 0 }}>
-              <button className={`qbtn dark ${ui.blackout ? 'on' : ''}`} onClick={() => save({ ui: { blackout: !ui.blackout } })}>{ui.blackout ? 'Blackout ON' : 'Blackout'}</button>
               <button className="qbtn" onClick={() => window.open(window.location.pathname.replace('/program/', '/control/'), '_blank')}>Open controller ▸</button>
+              <button className="qbtn" onClick={() => window.open(window.location.pathname.replace('/program/', '/remote/'), '_blank')}>Open remote ▸</button>
             </div>
-          </div>
-
-          <div className="card">
-            <h2>Announcement bar</h2>
-            <p className="hint">Appears at once over any slide.</p>
-            <div className="row"><input value={bn} onChange={(e) => setBn(e.target.value)} placeholder={ui.banner?.text || 'Type the announcement'} /></div>
-            <div className="row" style={{ marginBottom: 0 }}>
-              <button onClick={() => { const t = bn.trim() || ui.banner?.text || ''; if (t) { save({ ui: { banner: { text: t, on: true } } }); setBn(''); } }}>Show</button>
-              <button className="ghost" onClick={() => save({ ui: { banner: { text: ui.banner?.text || '', on: false } } })}>Hide</button>
-            </div>
-            {ui.banner?.on && <p className="hint" style={{ margin: '10px 0 0' }}>Showing: {ui.banner.text}</p>}
-          </div>
-
-
-          <div className="card">
-            <h2>Scrolling text</h2>
-            <p className="hint">Moves along the bottom of the screen.</p>
-            <div className="row"><input value={tk} onChange={(e) => setTk(e.target.value)} placeholder={ui.ticker?.text || 'Type the scrolling text'} /></div>
-            <div className="row" style={{ marginBottom: 0 }}>
-              <button onClick={() => { const t = tk.trim() || ui.ticker?.text || ''; if (t) { save({ ui: { ticker: { ...ui.ticker, text: t, on: true } } }); setTk(''); } }}>Show</button>
-              <button className="ghost" onClick={() => save({ ui: { ticker: { ...ui.ticker, text: ui.ticker?.text || '', on: false } } })}>Hide</button>
-            </div>
-            {ui.ticker?.on && <p className="hint" style={{ margin: '10px 0 0' }}>Showing: {ui.ticker.text}</p>}
           </div>
 
           <div className="card">
