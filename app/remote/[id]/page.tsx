@@ -113,6 +113,7 @@ const CSS = `
 .rm .cw{gap:3px;font-size:12px}
 .rm .keys{flex:1;min-height:0;display:flex;flex-direction:column}
 .rm .err{flex:none;margin-top:6px}
+.rm .circles{display:flex;flex-wrap:wrap;justify-content:space-around;gap:8px 6px}
 `;
 
 export default function Remote({ params }: { params: { id: string } }) {
@@ -318,7 +319,6 @@ export default function Remote({ params }: { params: { id: string } }) {
           <Link className="back" href={`/control/${params.id}`} aria-label="Controller">‹</Link>
           <h1>Remote Control<small>{p.title}</small></h1>
           <div className="hr">
-            <span className={`pill ${p.isLive ? 'on' : ''}`}>{p.isLive ? '● LIVE' : ''}</span>
             <button className={`edbtn ${edit ? 'on' : ''}`} onClick={() => { setEdit((e) => !e); setTab('my'); }} aria-label="Edit">{edit ? '✓' : '✎'}</button>
           </div>
         </div>
@@ -329,17 +329,6 @@ export default function Remote({ params }: { params: { id: string } }) {
           <div className="cw"><button className="c" onClick={hideTags} aria-label="Hide tag"><Ic d={IC.tag} /></button>Hide tag</div>
           <div className="cw"><button className={`c ${ui.audio?.url ? '' : 'off'}`} onClick={() => patch({ ui: { audio: null } })} aria-label="Stop audio"><Ic d={IC.music} /></button>Stop audio</div>
           <div className="cw"><button className={`c ${ui.video?.url ? '' : 'off'}`} onClick={() => patch({ ui: { video: null } })} aria-label="Stop video"><Ic d={IC.film} /></button>Stop video</div>
-          <div className="cw">
-            <button
-              className={`c ${p.isLive ? 'hot' : 'off'}`}
-              onClick={() => {
-                if (p.isLive && !window.confirm('লাইভ বন্ধ করবেন?')) return;
-                patch({ isLive: !p.isLive });
-              }}
-              aria-label="Live"
-            ><Ic d={IC.power} /></button>
-            {p.isLive ? 'Stop live' : 'Go live'}
-          </div>
         </div>
 
         <div className="keys">

@@ -753,7 +753,7 @@ export default function Live({ params }: { params: { id: string } }) {
         )}
 
 
-        {camNo > 0 && slide === null && !blank && p.isLive && !dark && (
+        {camNo > 0 && slide === null && !blank && !dark && (
           <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
             <CameraView cam={camNo} sound={sound && !silent} />
           </div>
@@ -803,7 +803,7 @@ export default function Live({ params }: { params: { id: string } }) {
 
         {/* LIVE TAG */}
 
-        {!mon && p.isLive && !(ui as any).hideLive && (
+        {!mon && camNo > 0 && slide === null && !blank && !dark && !(ui as any).hideLive && (
 
           <span className="livetag">
             ● LIVE

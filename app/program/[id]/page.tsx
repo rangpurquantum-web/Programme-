@@ -439,7 +439,6 @@ export default function Control({ params }: { params: { id: string } }) {
           <Link href="/admin" style={{ color: '#9ca3af' }}>← All programs</Link>
           <h1>{p.title}</h1>
         </div>
-        <button className={`opgo ${p.isLive ? 'on' : ''}`} onClick={goLive}>{p.isLive ? '● ON AIR' : 'Go live'}</button>
       </div>
       {note && <p className="sub" style={{ color: 'var(--live)' }}>{note}</p>}
 
@@ -663,7 +662,6 @@ export default function Control({ params }: { params: { id: string } }) {
         <>
           <div className="card">
             <h2>Broadcast</h2>
-            <button className={`bigtoggle ${p.isLive ? 'on' : ''}`} onClick={goLive}>{p.isLive ? '● ON AIR · tap to stop' : 'Go live'}</button>
             <div className="qa" style={{ marginBottom: 0 }}>
               <button className={`qbtn dark ${ui.blackout ? 'on' : ''}`} onClick={() => save({ ui: { blackout: !ui.blackout } })}>{ui.blackout ? 'Blackout ON' : 'Blackout'}</button>
               <button className="qbtn" onClick={() => window.open(window.location.pathname.replace('/program/', '/control/'), '_blank')}>Open controller ▸</button>

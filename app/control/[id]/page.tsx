@@ -363,13 +363,9 @@ export default function Control({ params }: { params: { id: string } }) {
       <div className="top">
         <div className="t">
           <b>{p.title}</b>
-          <span className={p.isLive ? 'live' : ''}>{p.isLive ? '● LIVE' : 'OFFLINE'}</span>
         </div>
         <EditToggle />
         <button className="cambtn" aria-label="Camera" onClick={() => setCamOpen(true)}>📷</button>
-        <button className={`b go${p.isLive ? ' on' : ''}`} onClick={() => patch({ isLive: !p.isLive })}>
-          {p.isLive ? 'Stop live' : 'Go live'}
-        </button>
       </div>
 
       <CameraPopup open={camOpen} onClose={() => setCamOpen(false)} />
