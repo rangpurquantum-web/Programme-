@@ -189,7 +189,7 @@ function Mon({ label, tone, src, off }: { label: string; tone: string; src: stri
 
 export default function Control({ params }: { params: { id: string } }) {
   const [p, setP] = useState<P | null>(null);
-  const [tab, setTab] = useState<Tab>('slides');
+  const [tab, setTab] = useState<Tab>('look');
   const [sel, setSel] = useState(0);
   const [editing, setEditing] = useState<number | null>(null);
   const [f, setF] = useState(empty);
@@ -380,8 +380,6 @@ export default function Control({ params }: { params: { id: string } }) {
   }
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'slides', label: 'Slides' },
-    { id: 'add', label: editing !== null ? 'Edit' : 'Add' },
     { id: 'look', label: 'Look' },
     { id: 'tags', label: 'Tags' },
     { id: 'audio', label: 'Audio' },

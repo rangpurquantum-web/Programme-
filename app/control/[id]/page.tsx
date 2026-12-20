@@ -134,7 +134,7 @@ export default function Control({ params }: { params: { id: string } }) {
     const l = body?.ui?.lower;
     if (l?.look === 'slide' && p) {
       const it: any = p.items?.find((s: any) => s.title === l.name) || p.items?.[l.slide];
-      body = { ...body, ui: { ...body.ui, lower: { ...l, img: it?.image || '' } } };
+      body = { ...body, ui: { ...body.ui, lower: { ...l, img: l.img || it?.image || '' } } };
     }
     try {
       const r = await fetch(`/api/programs/${params.id}`, {
@@ -296,6 +296,12 @@ export default function Control({ params }: { params: { id: string } }) {
     if (add.length) patch({ ui: { lowerList: [...list, ...add] } });
   }
 
+  // ছবি আপলোড করলে সরাসরি ছবির ট্যাগ হয় (স্লাইড আর নেই)
+  function addImageTags(s: { title: string; image: string }[]) {
+    const add = s.map((x, k) => ({ name: x.title || 'ছবি', look: 'slide', img: x.image, sec: '', cid: Date.now() + k }));
+    if (add.length) patch({ ui: { lowerList: [...list, ...add] } });
+  }
+
   function goSlide(x: any) {
     const to = (i: number) => patch({ currentIndex: i, ui: { cam: 0, blank: false } });
     if (x.look === 'slide') return to(slideOf(x));
@@ -343,7 +349,7 @@ export default function Control({ params }: { params: { id: string } }) {
     ['main', '🎛', 'Main'],
     ['tags', '🏷', 'Tags'],
     ['quiz', '❓', 'Quiz'],
-    ['slides', '🖼', 'Slides'],
+    ['slides', '🖼', 'Images'],
     ['over', '📢', 'Overlays'],
     ['audio', '🎵', 'Audio'],
     ['video', '🎬', 'Video'],
@@ -384,13 +390,6 @@ export default function Control({ params }: { params: { id: string } }) {
             </div>
 
             <ControlBubble ui={ui} patch={patch} />
-            <div className="sec">Slides</div>
-            <div className="g2">
-              <B disabled={idx <= 0} onClick={() => patch({ currentIndex: idx - 1, ui: { cam: 0, blank: false } })}>◂ Previous</B>
-              <B disabled={idx >= last} onClick={() => patch({ currentIndex: idx + 1, ui: { cam: 0, blank: false } })}>Next ▸</B>
-            </div>
-            <p className="note">Now showing: {idx + 1}. {items[idx]?.title || '-'}</p>
-
             <div className="sec">Screen</div>
             <div className="g1">
               <B danger on={!!ui.blackout} onClick={() => patch({ ui: { blackout: !ui.blackout } })}>
@@ -435,23 +434,19 @@ export default function Control({ params }: { params: { id: string } }) {
 
         {tab === 'slides' && (
           <>
-            <div className="sec">All slides</div>
-<ImageUpload onDone={(s) => patch({ items: [...items, ...s] })} />
-            <button className="b s" style={{ width: '100%', marginBottom: 10 }} onClick={() => addSlideTags(items.map((_: any, k: number) => k))}>🏷 সব স্লাইড ট্যাগে বাটন করুন</button>
+            <div className="sec">ছবির ট্যাগ</div>
+            <p className="note">ছবি আপলোড করলে বা লিংক দিলে সেটা সরাসরি ট্যাগ বাটন হয়ে Tags ট্যাবে যাবে। সেখান থেকে চাপলে ছবি দেখাবে।</p>
+            <ImageUpload onDone={(s) => addImageTags(s)} />
             <div className="g1">
-              {items.map((it, i) => (
-                <div key={i} style={{ display: 'flex', gap: 6 }}>
-                  <button
-                    className={`b row${i === idx ? ' on' : ''}`}
-                    style={{ flex: 1, minWidth: 0 }}
-                    onClick={() => patch({ currentIndex: i, ui: { cam: 0, blank: false } })}
-                  >
-                    <span className="n">{i + 1}</span>
-                    <span className="tx">{it.title}</span>
-                  </button>
-                  <button className="b s" style={{ width: 52, flex: 'none' }} aria-label="Add to tags" onClick={() => addSlideTags([i])}>🏷</button>
-                </div>
-              ))}
+              {list.map((x: any, i: number) =>
+                x.look === 'slide' ? (
+                  <div key={x.cid || i} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <img src={x.img || (items[x.slide] as any)?.image || ''} alt="" style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 10, flex: 'none' }} />
+                    <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</div>
+                    <button className="b s" style={{ width: 52, flex: 'none' }} aria-label="Delete" onClick={() => { if (window.confirm(`"${x.name}" মুছবেন?`)) delTag(i); }}>🗑</button>
+                  </div>
+                ) : null
+              )}
             </div>
           </>
         )}

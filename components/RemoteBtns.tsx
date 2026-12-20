@@ -219,7 +219,7 @@ export default function RemoteBtns({
     onSave(btns.map((x, k) => (k === i ? { ...x, pin: !x.pin } : x)));
   };
   const cell = (b: RBtn, i: number) =>
-    edit ? (
+    b.kind ? null : edit ? (
       <div key={b.id} className="rbcell">
         <button className="k" onClick={() => (b.kind ? undefined : openEdit(i))}>
           <span>
@@ -258,8 +258,6 @@ export default function RemoteBtns({
       <Pager>
       {btns.map((b, i) => (b.pin ? null : cell(b, i)))}
       {edit && <button className="k add" onClick={openNew}>＋ নতুন বাটন</button>}
-      {edit && !btns.some((x) => x.kind === 'prev') && <button className="k add" onClick={() => onSave([...btns, { id: uid(), name: '◂ Previous', kind: 'prev', steps: [] }])}>＋ ◂ Previous (স্থায়ী)</button>}
-      {edit && !btns.some((x) => x.kind === 'next') && <button className="k add" onClick={() => onSave([...btns, { id: uid(), name: 'Next ▸', kind: 'next', steps: [] }])}>＋ Next ▸ (স্থায়ী)</button>}
       {!edit && btns.length === 0 && <div className="empty">কোনো বাটন নেই। উপরে ডানের ✎ চেপে বাটন বানান।</div>}
       </Pager>
 

@@ -216,7 +216,7 @@ export default function Live({ params }: { params: { id: string } }) {
         if (r.ok && on) {
           const d = await r.json();
 
-          setP(d);
+          setP({ ...d, items: [] }); // স্লাইড আর নেই, শুধু ছবির ট্যাগ
 
           setSkew(
             new Date(d.serverNow).getTime() - Date.now()

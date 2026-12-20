@@ -187,7 +187,7 @@ export default function Remote({ params }: { params: { id: string } }) {
     const l = body?.ui?.lower;
     if (l?.look === 'slide' && cur) {
       const it: any = cur.items?.find((s: any) => s.title === l.name) || cur.items?.[l.slide];
-      body = { ...body, ui: { ...body.ui, lower: { ...l, img: it?.image || '' } } };
+      body = { ...body, ui: { ...body.ui, lower: { ...l, img: l.img || it?.image || '' } } };
     }
     try {
       const r = await fetch(`/api/programs/${params.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
