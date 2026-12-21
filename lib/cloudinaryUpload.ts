@@ -1,5 +1,29 @@
+// Offline PC version: the file goes to a folder on the PC (streamed, so big videos are fine).
+export function uploadLocal(file: File, onProgress: (n: number) => void): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/local/upload');
+    xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
+    xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(Math.min(99, Math.round((e.loaded / e.total) * 100)));
+    };
+    xhr.onload = () => {
+      let res: any = null;
+      try { res = JSON.parse(xhr.responseText); } catch {}
+      if (xhr.status >= 200 && xhr.status < 300 && res?.url) {
+        onProgress(100);
+        resolve(res.url);
+      } else reject(new Error(res?.error || 'Upload failed'));
+    };
+    xhr.onerror = () => reject(new Error('Network error'));
+    xhr.send(file);
+  });
+}
+
 // Uploads a file to Cloudinary (chunked for big files). Returns the secure URL.
 export function uploadToCloudinary(file: File, onProgress: (n: number) => void): Promise<string> {
+  if (process.env.NEXT_PUBLIC_LOCAL_MODE === '1') return uploadLocal(file, onProgress);
   const cloud = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
   const preset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
   if (!cloud || !preset) return Promise.reject(new Error('Cloudinary environment variables are missing'));

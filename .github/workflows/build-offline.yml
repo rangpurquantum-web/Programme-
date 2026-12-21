@@ -1,0 +1,48 @@
+name: Build Offline Windows EXE
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'offline/**'
+      - '.github/workflows/build-offline.yml'
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install app dependencies
+        run: npm install
+      - name: Add the embedded database (offline build only)
+        run: npm install --no-save @electric-sql/pglite@0.2.17
+      - name: Build the web app (standalone)
+        run: npm run build
+        env:
+          NEXT_OUTPUT: standalone
+          NEXT_PUBLIC_LOCAL_MODE: '1'
+          LOCAL_MODE: '1'
+          NEXT_TELEMETRY_DISABLED: '1'
+      - name: Assemble the server folder
+        shell: bash
+        run: |
+          rm -rf offline/server
+          mkdir -p offline/server
+          cp -r .next/standalone/. offline/server/
+          mkdir -p offline/server/.next
+          cp -r .next/static offline/server/.next/static
+          if [ -d public ]; then cp -r public offline/server/public; fi
+          mkdir -p offline/server/node_modules/@electric-sql
+          cp -r node_modules/@electric-sql/pglite offline/server/node_modules/@electric-sql/pglite
+          ls offline/server
+      - name: Build the installer
+        working-directory: offline
+        run: |
+          npm install
+          npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: programflow-offline-installer
+          path: offline/dist/*.exe

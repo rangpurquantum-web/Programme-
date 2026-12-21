@@ -1,4 +1,5 @@
 'use client';
+import { uploadLocal } from '@/lib/cloudinaryUpload';
 import AudioControl from '@/components/AudioControl';
 import VideoControl from '@/components/VideoControl';
 import LowerThirdControl from "@/components/LowerThirdControl";
@@ -44,6 +45,7 @@ const empty = { title: '', text: '', image: '', audio: '', video: '', countdown:
 const fill = { position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 } as const;
 
 function uploadToCloudinary(file: File, onProgress: (n: number) => void): Promise<string> {
+  if (process.env.NEXT_PUBLIC_LOCAL_MODE === '1') return uploadLocal(file, onProgress);
   const cloud = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
   const preset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
   if (!cloud || !preset) return Promise.reject(new Error('Cloudinary environment variables are missing'));

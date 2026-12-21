@@ -1,13 +1,30 @@
 import { Pool } from 'pg';
+import path from 'path';
 
-const g = global as unknown as { _pool?: Pool; _ready?: Promise<unknown> };
+const LOCAL = process.env.LOCAL_MODE === '1';
+const g = global as unknown as { _poolP?: Promise<any>; _ready?: Promise<unknown> };
 
-const pool =
-  g._pool ||
-  (g._pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 3 }));
+// Online: Postgres (DATABASE_URL). Offline PC version (LOCAL_MODE=1): an embedded Postgres kept in a folder on the PC.
+function getPool(): Promise<any> {
+  if (!g._poolP) {
+    g._poolP = (async () => {
+      if (LOCAL) {
+        if (process.env.NEXT_PHASE === 'phase-production-build') throw new Error('No database while building');
+        const { openLocalPool } = await import('@/lib/localPool');
+        return openLocalPool(path.join(process.env.PF_DATA || '.', 'db'));
+      }
+      if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set');
+      return new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 3 });
+    })().catch((e) => {
+      g._poolP = undefined;
+      throw e;
+    });
+  }
+  return g._poolP;
+}
 
 export async function db() {
-  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set');
+  const pool = (await getPool()) as Pool;
   if (!g._ready) {
     g._ready = (async () => {
       await pool.query(`CREATE TABLE IF NOT EXISTS programs (

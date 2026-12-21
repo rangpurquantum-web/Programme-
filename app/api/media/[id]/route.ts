@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { createHash } from 'crypto';
 import { mediaDb } from '@/lib/mediaDb';
+import fs from 'fs';
+import path from 'path';
+import { filesDir } from '@/lib/localFiles';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,6 +23,13 @@ export async function DELETE(_: Request, { params }: { params: { id: string } })
   const pool = await mediaDb();
   const r = await pool.query(`SELECT url FROM media WHERE id = $1`, [params.id]);
   if (!r.rows[0]) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+
+  const stored: string = r.rows[0].url;
+  if (stored.startsWith('/api/local/file/')) {
+    await fs.promises.unlink(path.join(filesDir(), path.basename(stored))).catch(() => {});
+    await pool.query(`DELETE FROM media WHERE id = $1`, [params.id]);
+    return NextResponse.json({ ok: true, cloudinary: true });
+  }
 
   const info = parse(r.rows[0].url);
   const key = process.env.CLOUDINARY_API_KEY?.trim();

@@ -1,0 +1,23 @@
+{
+  "name": "programflow-offline",
+  "version": "1.0.0",
+  "description": "ProgramFlow Offline (PC)",
+  "author": "Rangpur Quantum",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.programflow.offline",
+    "productName": "ProgramFlow Offline",
+    "files": ["main.js", "preload.js"],
+    "extraResources": [{ "from": "server", "to": "server" }],
+    "win": { "target": "nsis" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}
