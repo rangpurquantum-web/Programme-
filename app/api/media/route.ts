@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   const b = await req.json();
   const url = String(b.url || '');
   const kind = String(b.kind || '');
-  if (!url.startsWith('https://res.cloudinary.com/') || !KINDS.includes(kind)) {
+  if (!(url.startsWith('https://res.cloudinary.com/') || (process.env.LOCAL_MODE === '1' && url.startsWith('/api/local/file/'))) || !KINDS.includes(kind)) {
     return NextResponse.json({ error: 'Not a Cloudinary file' }, { status: 400 });
   }
   const name = String(b.name || url.split('/').pop() || '').slice(0, 200);

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import SyncBox from './SyncBox';
 
 // Launcher for the offline PC version: open the screens, and show the link a phone can use on the same Wi-Fi.
 export default function Offline() {
@@ -33,6 +34,8 @@ export default function Offline() {
         <button style={btn} onClick={() => open('display')}>▶ লাইভ স্ক্রিন খুলুন<br /><small style={{ fontWeight: 400, opacity: 0.85 }}>প্রজেক্টর বা দ্বিতীয় মনিটর থাকলে সেখানে ফুলস্ক্রিনে খুলবে</small></button>
         <button style={btn} onClick={() => open('control')}>🎛 কন্ট্রোলার খুলুন</button>
         <a style={ghost} href="/admin">⚙ Admin (প্রোগ্রাম বানান, ব্যাকগ্রাউন্ড, ফাইল)</a>
+
+        <SyncBox />
 
         <h2 style={{ fontSize: 18, margin: '26px 0 6px' }}>📱 ফোন থেকে কন্ট্রোল</h2>
         <p style={{ color: '#8b95b8', margin: '0 0 10px', lineHeight: 1.5 }}>ফোন আর এই পিসি একই Wi-Fi-তে (বা পিসির হটস্পটে) থাকলে ফোনের ব্রাউজারে নিচের লিংক খুলুন। ইন্টারনেট লাগবে না।</p>
