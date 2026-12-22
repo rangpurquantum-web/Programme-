@@ -760,7 +760,7 @@ export default function Live({ params }: { params: { id: string } }) {
         )}
 
         {(ui as any).greet?.on && (ui as any).greet?.text && !blank && !dark && (
-          <iframe title="greet" src={'/greet.html?t=' + encodeURIComponent((ui as any).greet.text)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, zIndex: 1, pointerEvents: 'none' }} />
+          <iframe title="greet" src={'/greet.html?t=' + encodeURIComponent((ui as any).greet.text) + '&d=' + Math.round(8 / ((ui as any).greet.speed || 1))} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, zIndex: 1, pointerEvents: 'none' }} />
         )}
         {(!mon || out || pv) && <LowerThird l={(ui as any).lower} />}
         <AudioPlayer a={(ui as any).audio} skew={slide !== null ? 0 : skew} on={sound && !silent} />

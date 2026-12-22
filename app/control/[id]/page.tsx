@@ -501,7 +501,7 @@ export default function Control({ params }: { params: { id: string } }) {
                 {(ui as any).greet?.on ? 'সাজানো লেখা ON' : 'সাজানো লেখা off'}
               </B>
             </div>
-            <OverlayEditor label="এক লাইনে একটা করে (সর্বোচ্চ ৪ লাইন), তারপর Save" value={(ui as any).greet} onSave={(v) => patch({ ui: { greet: v } as any })} />
+            <OverlayEditor label="প্রতি লেখার মাঝে একটা ফাঁকা লাইন দিন, তারপর Save" speed value={(ui as any).greet} onSave={(v) => patch({ ui: { greet: v } as any })} />
 
             <div className="sec">LIVE badge</div>
             <div className="g1">

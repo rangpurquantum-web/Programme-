@@ -13,20 +13,35 @@ html,body{margin:0;height:100%;overflow:hidden;background:#d6e2f5}
 @keyframes in{from{opacity:0;transform:translateX(420px) rotate(8deg)}}
 i{position:absolute;border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff 0 14%,#fff5 40%,#fffb);box-shadow:0 0 18px #4678b45c;animation:bub 7s ease-in-out infinite;opacity:0}
 @keyframes bub{0%{transform:translateY(50px) scale(.3)}25%,65%{opacity:.9}100%{opacity:0;transform:translateY(-90px) scale(1.15)}}
+#title.out span{animation:out .8s ease-in both}
+@keyframes out{to{opacity:0;transform:translateX(-420px)}}
 </style></head><body><div id="stage"><svg id="art"></svg>
 <i style="right:380px;top:120px;width:80px;height:80px"></i><i style="right:70px;top:220px;width:56px;height:56px;animation-delay:-2.3s"></i><i style="right:250px;top:50px;width:40px;height:40px;animation-delay:-4.6s"></i>
 <div id="title"></div></div>
 <script>
 const text = new URLSearchParams(location.search).get('t') || 'মন\nভালো\nতো সব\nভালো';
-const lines = text.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 4);
-const title = document.getElementById('title');
-lines.forEach((l, i) => {
-  const s = document.createElement('span');
-  s.textContent = l;
-  s.className = lines.length === 1 || i % 2 ? 'g' : 's';
-  s.style.animationDelay = i * .35 + 's';
-  title.appendChild(s);
-});
+const msgs = text.replace(/\r/g, '').split(/\n\s*\n/).map(m => m.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 4)).filter(m => m.length);
+const wait = Math.max(3, +new URLSearchParams(location.search).get('d') || 8) * 1000;
+let n = 0;
+function fitTitle() { title.style.transform = 'scale(' + Math.min(1, 800 / (title.offsetWidth || 800)) + ')'; }
+function show() {
+  const lines = msgs[n % msgs.length] || [];
+  title.className = '';
+  title.innerHTML = '';
+  lines.forEach((l, i) => {
+    const s = document.createElement('span');
+    s.textContent = l;
+    s.className = lines.length === 1 || i % 2 ? 'g' : 's';
+    s.style.animationDelay = i * .25 + 's';
+    title.appendChild(s);
+  });
+  fitTitle();
+}
+show();
+if (msgs.length > 1) setInterval(() => {
+  title.className = 'out';
+  setTimeout(() => { n++; show(); }, 1600);
+}, wait);
 const svg = document.getElementById('art');
 const el = (n, a, p) => { const e = document.createElementNS('http://www.w3.org/2000/svg', n); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
 let seed = 7;
@@ -60,7 +75,7 @@ function fit() {
   [[-8,10,38,200],[10,-6,62,170],[-6,60,20,190],[20,-8,78,120]].forEach(([x,y,a,l]) => branch(x * 2, y * 2, a, l));
   [[1928,H-20,205,210,1],[1880,H+8,240,190,1],[1926,H-180,192,150],[1780,H+6,252,140]].forEach(([x,y,a,l,f]) => branch(x, y, a, l, f));
   for (let i = 0; i < 50; i++) el('circle', { cx: i % 2 ? rnd() * 700 : 1400 + rnd() * 520, cy: i % 2 ? rnd() * 300 : H - rnd() * 400, r: 2 + rnd() * 3.5, fill: '#d9b45a' }, svg);
-  title.style.transform = `scale(${Math.min(1, 800 / (title.offsetWidth || 800))})`;
+  fitTitle();
 }
 addEventListener('resize', fit); fit(); document.fonts.ready.then(fit);
 </script></body></html>
