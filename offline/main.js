@@ -219,6 +219,7 @@ function buildMenu() {
 
 async function boot() {
   buildMenu();
+  require('./update')();
   main = new BrowserWindow({ width: 1100, height: 780, title: 'ProgramFlow Offline', autoHideMenuBar: true, webPreferences: webPrefs });
   main.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent('<body style="margin:0;background:#0b1020;color:#8b95b8;font:22px sans-serif;display:flex;align-items:center;justify-content:center;height:100vh">ProgramFlow চালু হচ্ছে…</body>'));
   main.on('closed', () => app.quit());
