@@ -48,6 +48,7 @@ jobs:
         run: |
           set VSCMD_START_DIR=%CD%
           git clone --depth 1 https://github.com/tshino/softcam.git sc
+          powershell -NoProfile -Command "Get-ChildItem sc\src -Recurse -Filter *.cpp | Where-Object { Select-String -Path $_.FullName -Pattern 'DirectShow Softcam' -Quiet } | ForEach-Object { $c = Get-Content $_.FullName -Raw -Encoding UTF8; Set-Content $_.FullName -Value $c.Replace('DirectShow Softcam','ProgramFlow') -Encoding UTF8 }"
           for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
           msbuild sc\src\softcam\softcam.vcxproj /p:SolutionDir=%CD%\sc\ /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 || exit /b 1
           mkdir offline\vcam\bin
