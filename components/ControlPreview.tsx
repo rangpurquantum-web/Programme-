@@ -70,7 +70,7 @@ export default function ControlPreview({ id }: { id: string }) {
         </span>
         {open && (
           <button onClick={toggleSound} style={snd ? { ...pill, background: 'linear-gradient(135deg,#f5c04a,#e8913a)', color: '#111' } : pill}>
-            {snd ? '🔊 Sound on' : '🔇 Sound'}
+            {snd ? 'Sound on' : 'Sound'}
           </button>
         )}
         <button onClick={toggleOpen} style={pill}>{open ? 'Hide' : 'Show'}</button>

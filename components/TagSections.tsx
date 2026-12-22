@@ -89,7 +89,7 @@ export default function TagSections({ tags, secs, renderTag, onMove, onSecs, onA
       onPointerDown={(e) => start(e, 'tag', String(i), tags[i].name)}
       onContextMenu={(e) => e.preventDefault()}
       style={{ ...grip, position: 'absolute', bottom: 4, right: 4, padding: '10px 14px', background: 'rgba(255,255,255,.15)' }}
-    >⠿</button>
+    >Move</button>
   );
 
   function add() {
@@ -117,12 +117,12 @@ export default function TagSections({ tags, secs, renderTag, onMove, onSecs, onA
         <div key={s.id} data-sec={s.id} style={{ marginTop: 10, padding: 4, borderRadius: 12, outline: over === s.id ? '2px dashed #f5c04a' : 'none', opacity: drag?.kind === 'sec' && drag.key === s.id ? 0.4 : 1 }}>
           {s.id && (
             <div style={{ display: 'flex', alignItems: 'center', borderTop: '1px solid #2a3560', paddingTop: 6, marginBottom: 6 }}>
-              <button aria-label="Drag section" onPointerDown={(e) => start(e, 'sec', s.id, s.name)} onContextMenu={(e) => e.preventDefault()} style={{ ...grip, padding: '10px 14px', marginRight: 8, background: 'rgba(255,255,255,.1)' }}>⠿</button>
+              <button aria-label="Drag section" onPointerDown={(e) => start(e, 'sec', s.id, s.name)} onContextMenu={(e) => e.preventDefault()} style={{ ...grip, padding: '10px 14px', marginRight: 8, background: 'rgba(255,255,255,.1)' }}>Move</button>
               <b style={{ flex: 1 }}>{s.name}<small style={{ opacity: 0.6, marginLeft: 8, fontWeight: 400 }}>{s.secs || 8}s</small></b>
-              <span><button aria-label="Play section" onClick={() => onPlay(s.id)} style={{ ...small, fontSize: 18, color: playing === s.id ? '#f5c04a' : '#fff' }}>{playing === s.id ? '⏹' : '▶'}</button></span>
-              <button style={small} aria-label="Add tag" onClick={() => onAdd(s.id)}>➕</button>
-              <button style={small} onClick={() => open(s)}>✏️</button>
-              <button style={small} onClick={() => remove(s)}>✕</button>
+              <span><button aria-label="Play section" onClick={() => onPlay(s.id)} style={{ ...small, fontSize: 18, color: playing === s.id ? '#f5c04a' : '#fff' }}>{playing === s.id ? 'Stop' : 'Play'}</button></span>
+              <button style={small} aria-label="Add tag" onClick={() => onAdd(s.id)}>Add</button>
+              <button style={small} onClick={() => open(s)}>Edit</button>
+              <button style={small} onClick={() => remove(s)}>Delete</button>
             </div>
           )}
           {s.id && edit?.id === s.id && (

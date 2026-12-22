@@ -175,7 +175,7 @@ export default function TeamChat({ programId }: { programId: string }) {
         onClick={toggle}
         style={{ position: 'fixed', right: 14, bottom: 96, zIndex: 40, width: 52, height: 52, borderRadius: '50%', border: 0, background: '#f5c04a', color: '#111', fontSize: 24, boxShadow: '0 4px 14px rgba(0,0,0,.5)', cursor: 'pointer' }}
       >
-        💬
+        Chat
         {unread > 0 && (
           <span style={{ position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, background: '#ff4d4d', color: '#fff', fontSize: 12, fontWeight: 700, lineHeight: '20px', padding: '0 5px' }}>{unread}</span>
         )}
@@ -184,13 +184,13 @@ export default function TeamChat({ programId }: { programId: string }) {
         <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 56, background: 'rgba(0,0,0,.6)', display: 'flex', alignItems: 'flex-end' }}>
           <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', height: '75vh', display: 'flex', flexDirection: 'column', background: '#141b34', color: '#fff', borderRadius: '18px 18px 0 0', padding: 14, boxSizing: 'border-box' }}>
             <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
-              <b style={{ flex: 1, fontSize: 17 }}>💬 টিম চ্যাট</b>
+              <b style={{ flex: 1, fontSize: 17 }}>টিম চ্যাট</b>
               {push !== 'na' && (
                 <button
                   aria-label="Notifications"
                   onClick={push === 'denied' ? () => setBusy('ব্রাউজারের সেটিংস থেকে এই সাইটের নোটিফিকেশন অনুমতি দিন') : togglePush}
                   style={{ border: 0, background: 'none', fontSize: 18, padding: '4px 8px', cursor: 'pointer', opacity: push === 'on' ? 1 : 0.45 }}
-                >{push === 'on' ? '🔔' : '🔕'}</button>
+                >{push === 'on' ? 'Alert on' : 'Alert off'}</button>
               )}
               <button onClick={() => askName(true)} style={{ border: 0, background: 'none', color: '#8b95b8', fontSize: 13, cursor: 'pointer' }}>{name} ✏️</button>
               <button onClick={() => setOpen(false)} style={{ border: 0, background: 'none', color: '#8b95b8', fontSize: 18, padding: '4px 8px', cursor: 'pointer' }}>✕</button>
@@ -226,7 +226,7 @@ export default function TeamChat({ programId }: { programId: string }) {
               </div>
             ) : (
               <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                <button aria-label="Voice message" onClick={startRec} style={{ padding: '0 14px', borderRadius: 10, border: 0, background: '#1b2340', color: '#fff', fontSize: 20, cursor: 'pointer' }}>🎤</button>
+                <button aria-label="Voice message" onClick={startRec} style={{ padding: '0 14px', borderRadius: 10, border: 0, background: '#1b2340', color: '#fff', fontSize: 20, cursor: 'pointer' }}>Voice</button>
                 <input
                   value={text}
                   onChange={(e) => setText(e.target.value)}

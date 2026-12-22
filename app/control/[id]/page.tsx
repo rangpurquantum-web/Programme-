@@ -17,6 +17,8 @@ import QuizTab from '@/components/QuizTab';
 import CopyTag from '@/components/CopyTag';
 import CameraPopup from '@/components/CameraPopup';
 import WebTab from '@/components/WebTab';
+import RemoteQR from '@/components/RemoteQR';
+import '../../editor.css';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -110,6 +112,14 @@ export default function Control({ params }: { params: { id: string } }) {
   const newSec = useRef('');
   const [tagEdit, setTagEdit] = useState<number | null>(null);
   const [camOpen, setCamOpen] = useState(false);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia('(min-width:1024px)');
+    const on = () => setWide(m.matches);
+    on();
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
   const { playSec, playSection, stopPlay } = usePlaySection((p as any)?.ui?.lowerList || [], (p as any)?.ui?.lowerSecs || [], patch, () => { clearTimeout(timer.current); clearTimeout(loopT.current); loopTag.current = -1; sched.stop(false); }, goSlide);
   const sched = useSchedule((p as any)?.ui, (p as any)?.ui?.lowerList || [], patch, skew, () => { stopPlay(false); clearTimeout(timer.current); clearTimeout(loopT.current); loopTag.current = -1; }, goSlide);
   useEffect(() => () => clearTimeout(loopT.current), []);
@@ -357,25 +367,60 @@ export default function Control({ params }: { params: { id: string } }) {
   ];
 
   return (
-    <main className="ctl">
+    <main className="ctl ed">
       <style>{CSS}</style>
 
       <div className="top">
-        <a href="/home" aria-label="প্রোগ্রাম লিস্ট" style={{ color: 'inherit', textDecoration: 'none', fontSize: 22, padding: '0 10px' }}>←</a>
+        <a href="/home" aria-label="প্রোগ্রাম লিস্ট" style={{ color: 'inherit', textDecoration: 'none', fontSize: 22, padding: '0 10px' }}>Back</a>
         <div className="t">
-          <b>{p.title}</b>
+          <b>Editor: {p.title}</b>
         </div>
         <EditToggle />
-        <button className="cambtn" aria-label="Camera" onClick={() => setCamOpen(true)}>📷</button>
+        <RemoteQR id={params.id} />
+        <button className="cambtn" aria-label="Camera" onClick={() => setCamOpen(true)}>Camera</button>
       </div>
 
       <CameraPopup open={camOpen} onClose={() => setCamOpen(false)} />
 
-      <ControlPreview id={params.id} />
+      <div className="pane-center"><ControlPreview id={params.id} /></div>
 
       <div className="body">
         {err && <p className="err">{err}</p>}
 
+        {(wide || tab === 'tags') && (
+          <div className="pane-left">
+            <ScheduleBar sched={sched} ui={ui} list={list} patch={patch} skew={skew} />
+            <ActionAdd onAdd={(a) => patch({ ui: { lowerList: [...list, a] } })} />
+            <div className="sec">Name tags</div>
+            {list.length === 0 && (
+              <p className="note">No saved names yet. Tap "+ New tag" below to add one.</p>
+            )}
+            <div className="g2">
+          <B on={!!(ui as any).blank} onClick={() => patch({ ui: { blank: !(ui as any).blank, cam: 0 } })}><span className="nm">Background only</span><span className="sm">{(ui as any).blank ? "ON, tap to show slide" : "Show only background"}</span></B>
+            </div>
+            <TagSections tags={list} secs={(ui as any).lowerSecs || []} onMove={moveTag} onPlay={playSection} playing={playSec} onAdd={(sec) => { newSec.current = sec; setTagEdit(-1); }} onAssign={(sec, picked) => patch({ ui: { lowerList: list.map((x: any, i: number) => (picked.includes(i) ? { ...x, sec } : x.sec === sec ? { ...x, sec: '' } : x)) } })} onSecs={(s) => patch({ ui: { lowerSecs: s } })} renderTag={(i, handle) => { const x = list[i]; return (
+                <div key={i} data-tag={i} style={{ position: "relative" }}><B on={activeTag === i || loopTag.current === i || (x.act === 'cam' && ui.cam === Number(x.arg))} onClick={() => tapTag(i)}>
+                  <span className="nm">{x.name}</span>
+                  {x.sub ? <span className="sm">{x.sub}</span> : null}
+                </B>
+                <button onClick={() => setTagEdit(i)} style={{ position: "absolute", top: 6, left: 6, padding: "4px 8px", borderRadius: 8, border: 0, cursor: "pointer", background: "rgba(255,255,255,.15)", color: "#fff" }}>Edit</button>
+                <button onClick={() => tapLoop(i)} style={{ position: "absolute", top: 6, right: 6, padding: "4px 8px", borderRadius: 8, border: 0, cursor: "pointer", background: loopTag.current === i ? "#f5c04a" : "rgba(255,255,255,.15)", color: "#fff" }}>Loop</button>
+                <CopyTag secs={(ui as any).lowerSecs || []} onPick={(sec) => patch({ ui: { lowerList: [...list, { ...list[i], sec, cid: Date.now() }] } })} />{handle}
+              </div>
+            ); }} />
+            <div className="g1" style={{ marginTop: 10 }}>
+              <B size="s" onClick={() => { newSec.current = ''; setTagEdit(-1); }}>+ New tag</B>
+            </div>
+            <div className="sec">Options</div>
+            <div className="g2">
+              <B size="s" danger disabled={!(lower && lower.on)} onClick={hideTag}>Hide tag</B>
+              <B size="s" onClick={cycleAuto}>Auto hide: {auto ? `${auto}s` : 'off'}</B>
+              <B size="s" on={!!LOOPS[loopI]} onClick={cycleLoop}>Loop time: {LOOPS[loopI] ? `${LOOPS[loopI]![0]}s` : "30s"}</B>
+            </div>
+          </div>
+        )}
+
+        <div className="pane-right">
         {tab === 'main' && (
           <>
             <div className="sec">Camera</div>
@@ -396,39 +441,6 @@ export default function Control({ params }: { params: { id: string } }) {
           </>
         )}
 
-        {tab === 'tags' && (
-          <>
-            <ScheduleBar sched={sched} ui={ui} list={list} patch={patch} skew={skew} />
-            <ActionAdd onAdd={(a) => patch({ ui: { lowerList: [...list, a] } })} />
-            <div className="sec">Name tags</div>
-            {list.length === 0 && (
-              <p className="note">No saved names yet. Tap "+ New tag" below to add one.</p>
-            )}
-            <div className="g2">
-          <B on={!!(ui as any).blank} onClick={() => patch({ ui: { blank: !(ui as any).blank, cam: 0 } })}><span className="nm">Background only</span><span className="sm">{(ui as any).blank ? "ON, tap to show slide" : "Show only background"}</span></B>
-            </div>
-            <TagSections tags={list} secs={(ui as any).lowerSecs || []} onMove={moveTag} onPlay={playSection} playing={playSec} onAdd={(sec) => { newSec.current = sec; setTagEdit(-1); }} onAssign={(sec, picked) => patch({ ui: { lowerList: list.map((x: any, i: number) => (picked.includes(i) ? { ...x, sec } : x.sec === sec ? { ...x, sec: '' } : x)) } })} onSecs={(s) => patch({ ui: { lowerSecs: s } })} renderTag={(i, handle) => { const x = list[i]; return (
-                <div key={i} data-tag={i} style={{ position: "relative" }}><B on={activeTag === i || loopTag.current === i || (x.act === 'cam' && ui.cam === Number(x.arg))} onClick={() => tapTag(i)}>
-                  <span className="nm">{x.name}</span>
-                  {x.sub ? <span className="sm">{x.sub}</span> : null}
-                </B>
-                <button onClick={() => setTagEdit(i)} style={{ position: "absolute", top: 6, left: 6, padding: "4px 8px", borderRadius: 8, border: 0, cursor: "pointer", background: "rgba(255,255,255,.15)", color: "#fff" }}>✏️</button>
-                <button onClick={() => tapLoop(i)} style={{ position: "absolute", top: 6, right: 6, padding: "4px 8px", borderRadius: 8, border: 0, cursor: "pointer", background: loopTag.current === i ? "#f5c04a" : "rgba(255,255,255,.15)", color: "#fff" }}>🔁</button>
-                <CopyTag secs={(ui as any).lowerSecs || []} onPick={(sec) => patch({ ui: { lowerList: [...list, { ...list[i], sec, cid: Date.now() }] } })} />{handle}
-              </div>
-            ); }} />
-            <div className="g1" style={{ marginTop: 10 }}>
-              <B size="s" onClick={() => { newSec.current = ''; setTagEdit(-1); }}>+ New tag</B>
-            </div>
-            <div className="sec">Options</div>
-            <div className="g2">
-              <B size="s" danger disabled={!(lower && lower.on)} onClick={hideTag}>Hide tag</B>
-              <B size="s" onClick={cycleAuto}>Auto hide: {auto ? `${auto}s` : 'off'}</B>
-              <B size="s" on={!!LOOPS[loopI]} onClick={cycleLoop}>Loop time: {LOOPS[loopI] ? `${LOOPS[loopI]![0]}s` : "30s"}</B>
-            </div>
-          </>
-        )}
-
         {tab === 'slides' && (
           <>
             <div className="sec">ছবির ট্যাগ</div>
@@ -440,7 +452,7 @@ export default function Control({ params }: { params: { id: string } }) {
                   <div key={x.cid || i} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                     <img src={x.img || (items[x.slide] as any)?.image || ''} alt="" style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 10, flex: 'none' }} />
                     <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</div>
-                    <button className="b s" style={{ width: 52, flex: 'none' }} aria-label="Delete" onClick={() => { if (window.confirm(`"${x.name}" মুছবেন?`)) delTag(i); }}>🗑</button>
+                    <button className="b s" style={{ width: 52, flex: 'none' }} aria-label="Delete" onClick={() => { if (window.confirm(`"${x.name}" মুছবেন?`)) delTag(i); }}>Delete</button>
                   </div>
                 ) : null
               )}
@@ -503,6 +515,7 @@ export default function Control({ params }: { params: { id: string } }) {
             <p className="note">Edit the banner and scrolling text above. Changes show on screen right away.</p>
           </>
         )}
+        </div>
       </div>
 
       {tagEdit !== null && (
@@ -516,9 +529,9 @@ export default function Control({ params }: { params: { id: string } }) {
       )}
 
       <nav className="nav">
-        {tabs.map(([k, ic, label]) => (
+        {tabs.filter(([k]) => !wide || k !== 'tags').map(([k, ic, label]) => (
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
-            <span className="ic">{ic}</span>
+            
             {label}
           </button>
         ))}

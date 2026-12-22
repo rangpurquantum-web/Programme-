@@ -171,10 +171,9 @@ function buildMenu() {
         label: 'ProgramFlow',
         submenu: [
           { label: 'হোম', accelerator: 'CmdOrCtrl+H', click: goHome },
-          { label: 'Admin', accelerator: 'CmdOrCtrl+Shift+A', click: () => main && !main.isDestroyed() && main.loadURL(`${BASE}/admin`) },
           { type: 'separator' },
           { label: 'লাইভ স্ক্রিন', click: openDisplay },
-          { label: 'কন্ট্রোলার', click: openControl },
+          { label: 'Editor', click: openControl },
           { type: 'separator' },
           { label: 'ডেটার ফোল্ডার খুলুন', click: () => shell.openPath(app.getPath('userData')) },
           { label: 'বন্ধ করুন', role: 'quit' },
@@ -186,7 +185,7 @@ function buildMenu() {
 
 async function boot() {
   buildMenu();
-  main = new BrowserWindow({ width: 1100, height: 780, title: 'ProgramFlow Offline', webPreferences: webPrefs });
+  main = new BrowserWindow({ width: 1100, height: 780, title: 'ProgramFlow Offline', autoHideMenuBar: true, webPreferences: webPrefs });
   main.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent('<body style="margin:0;background:#0b1020;color:#8b95b8;font:22px sans-serif;display:flex;align-items:center;justify-content:center;height:100vh">ProgramFlow চালু হচ্ছে…</body>'));
   main.on('closed', () => app.quit());
   startServer();

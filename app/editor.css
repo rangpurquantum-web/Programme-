@@ -1,0 +1,28 @@
+.ctl.ed .top .cambtn{width:auto;height:auto;border-radius:3px;padding:6px 10px;font-size:12px}
+.qrbtn{background:#2e2e2e;color:#eee;border:1px solid #444;border-radius:3px;padding:6px 10px;font-size:12px}
+.qrback{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center}
+.qrbox{background:#252525;color:#eee;border:1px solid #3a3a3a;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.qrbox a{color:#4c8dff}
+
+@media (min-width:1024px){
+.ctl.ed{display:grid;grid-template-columns:300px minmax(0,1fr) 340px;grid-template-rows:44px 36px minmax(0,1fr);height:100vh;min-height:0;max-width:none;margin:0;padding:0;overflow:hidden;background:#1e1e1e;font-size:12px}
+.ctl.ed .top{grid-area:1/1/2/4;position:static;padding:0 12px;background:#252525;border-bottom:1px solid #3a3a3a}
+.ctl.ed .top .t b{font-size:13px}
+.ctl.ed .body{display:contents}
+.ctl.ed .pane-left{grid-area:2/1/4/2;overflow:auto;background:#252525;border-right:1px solid #3a3a3a;padding:8px}
+.ctl.ed .pane-center{grid-area:2/2/4/3;overflow:auto;display:flex;flex-direction:column;justify-content:center;padding:24px;background:#1e1e1e radial-gradient(#333 1px,transparent 1px) 0 0/16px 16px}
+.ctl.ed .pane-center>div{position:static!important;width:100%;max-width:calc((100vh - 180px)*16/9);margin:0 auto;background:none!important;border:0!important}
+.ctl.ed .pane-center iframe~*,.ctl.ed .pane-center div:has(>iframe){width:100%!important;border-radius:0!important}
+.ctl.ed .pane-right{grid-area:3/3/4/4;overflow:auto;background:#252525;border-left:1px solid #3a3a3a;padding:8px 10px 80px}
+.ctl.ed .nav{grid-area:2/3/3/4;position:static;padding:0;background:#252525;border:0;border-left:1px solid #3a3a3a;border-bottom:1px solid #3a3a3a}
+.ctl.ed .nav button{padding:0;font-size:11px;justify-content:center}
+.ctl.ed .nav button.on{color:#fff;box-shadow:inset 0 -2px #4c8dff}
+.ctl.ed .sec{text-transform:none;letter-spacing:0;font-size:11px;color:#ddd;border-top:1px solid #3a3a3a;padding-top:8px;margin:12px 0 6px}
+.ctl.ed .b{min-height:30px;padding:5px 8px;border-radius:3px;font-size:12px;font-weight:500;background:#2e2e2e;border:1px solid #3a3a3a}
+.ctl.ed .b.on{background:#33415c;border-color:#4c8dff;color:#fff}
+.ctl.ed .b.d.on{background:#d93a3a}
+.ctl.ed .b .sm,.ctl.ed .note{font-size:11px}
+body .ctl.ed .pane-left .g2{grid-template-columns:minmax(0,1fr);gap:4px}
+body .ctl.ed .pane-left .g2>div>.b{min-height:54px;padding:4px 48px}
+.ctl.ed .pane-left .g2 button:not(.b){padding:2px 5px!important;font-size:10px!important;border-radius:2px!important}
+}

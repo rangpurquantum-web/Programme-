@@ -5,7 +5,7 @@
 
 @media (min-width:1024px){
 body:has(.op.dk){background:#1e1e1e;overflow:hidden}
-.op.dk{display:grid;grid-template-columns:260px minmax(0,1fr) 320px;grid-template-rows:44px 34px minmax(0,1fr);height:100vh;min-height:0;max-width:none;margin:0;padding:0;background:#1e1e1e;color:#e6e6e6;font:12px/1.4 Inter,system-ui,'Hind Siliguri',sans-serif}
+.op.dk{display:grid;grid-template-columns:0 minmax(0,1fr) 320px;grid-template-rows:44px 34px minmax(0,1fr);height:100vh;min-height:0;max-width:none;margin:0;padding:0;background:#1e1e1e;color:#e6e6e6;font:12px/1.4 Inter,system-ui,'Hind Siliguri',sans-serif}
 .op.dk .opbar{grid-area:1/1/2/4;margin:0;padding:0 12px;background:#252525;border-bottom:1px solid #3a3a3a;justify-content:space-between;align-items:center}
 .op.dk .opbar>div:first-child{display:flex;gap:14px;align-items:center}
 .op.dk h1{font-size:13px;margin:0}

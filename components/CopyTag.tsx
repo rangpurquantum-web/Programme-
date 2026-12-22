@@ -5,7 +5,7 @@ export default function CopyTag({ secs, onPick }: { secs: { id: string; name: st
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button aria-label="Duplicate tag" onClick={() => setOpen(true)} style={{ position: 'absolute', bottom: 4, left: 4, padding: '8px 12px', borderRadius: 8, border: 0, background: 'rgba(255,255,255,.15)', color: '#fff' }}>⧉</button>
+      <button aria-label="Duplicate tag" onClick={() => setOpen(true)} style={{ position: 'absolute', bottom: 4, left: 4, padding: '8px 12px', borderRadius: 8, border: 0, background: 'rgba(255,255,255,.15)', color: '#fff' }}>Copy</button>
       {open && (
         <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 55, background: 'rgba(0,0,0,.7)', display: 'flex', alignItems: 'flex-end' }}>
           <div style={{ width: '100%', maxHeight: '70vh', overflow: 'auto', background: '#141b34', color: '#fff', borderRadius: '18px 18px 0 0', padding: 16 }}>

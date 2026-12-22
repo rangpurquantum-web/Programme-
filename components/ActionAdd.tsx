@@ -17,7 +17,7 @@ export default function ActionAdd({ onAdd }: { onAdd: (tag: any) => void }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="b s" style={{ width: '100%', marginBottom: 10 }} onClick={() => setOpen(true)}>⚡ অ্যাকশন বাটন যোগ করুন (ক্যামেরা…)</button>
+      <button className="b s" style={{ width: '100%', marginBottom: 10 }} onClick={() => setOpen(true)}>অ্যাকশন বাটন যোগ করুন (ক্যামেরা…)</button>
       {open && (
         <div onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 55, background: 'rgba(0,0,0,.7)', display: 'flex', alignItems: 'flex-end' }}>
           <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxHeight: '75vh', overflow: 'auto', background: '#141b34', color: '#fff', borderRadius: '18px 18px 0 0', padding: 16, boxSizing: 'border-box' }}>

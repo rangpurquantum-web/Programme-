@@ -396,7 +396,7 @@ export default function Control({ params }: { params: { id: string } }) {
   }
 
   const tabs: { id: Tab; label: string }[] = [
-    ...(wide ? [{ id: 'add' as Tab, label: 'Slide' }, { id: 'camera' as Tab, label: 'Camera' }] : []),
+    
     { id: 'look', label: 'Look' },
     { id: 'tags', label: 'Animation' },
     { id: 'files', label: 'Files' },
@@ -463,7 +463,7 @@ export default function Control({ params }: { params: { id: string } }) {
       </div>
       {note && <p className="sub" style={{ color: 'var(--live)' }}>{note}</p>}
 
-      {(wide || tab === 'slides') && (
+      {wide && (
         <>
           <div className="pane-center">
           <div className="card">
@@ -476,68 +476,10 @@ export default function Control({ params }: { params: { id: string } }) {
                   </div>
                 </div>
               ) : (
-                <Mon label="PREVIEW" tone="pv" src={`/live/${p._id}?mon=1&slide=${si}`} />
+                <Mon label="PREVIEW" tone="pv" src={`/live/${p._id}?mon=1&pv=1`} />
               )}
             </div>
-            <div className="camsrc">
-              {[1, 2, 3].map((n) => (
-                <button
-                  key={n}
-                  className={'camb ' + (prevCam === n ? 'sel' : '') + ' ' + (ui.cam === n ? 'onair' : '')}
-                  onClick={() => setPrevCam(prevCam === n ? 0 : n)}
-                >
-                  Cam {n}{ui.cam === n ? ' LIVE' : ''}
-                </button>
-              ))}
-            </div>
-            {prevCam > 0 ? (
-              <button className="oppush" onClick={() => save({ ui: { cam: prevCam, blank: false } })}>Push Camera {prevCam} to live</button>
-            ) : (
-              <button className="oppush" disabled={!prev} onClick={() => save({ currentIndex: si, ui: { cam: 0, blank: false } })}>Push to live</button>
-            )}
-            {!!ui.cam && (
-              <button className="ghost" style={{ width: '100%' }} onClick={() => save({ ui: { cam: 0, blank: false } })}>
-                Camera {ui.cam} is live · Back to slides
-              </button>
-            )}
           </div>
-
-          <div className="qa">
-            <button className="qbtn" disabled={liveIdx >= last} onClick={() => { save({ currentIndex: liveIdx + 1, ui: { cam: 0, blank: false } }); setSel(liveIdx + 1); }}>Push next</button>
-            <button className={`qbtn dark ${ui.blackout ? 'on' : ''}`} onClick={() => save({ ui: { blackout: !ui.blackout } })}>{ui.blackout ? 'Blackout ON' : 'Blackout'}</button>
-          </div>
-
-          </div>
-          <div className="pane-left">
-          <div className="sechead">
-            <h2>Slides ({p.items.length})</h2>
-            <button onClick={() => { setEditing(null); setF(empty); setTab('add'); }}>+ Add slide</button>
-          </div>
-          {p.items.length === 0 && <div className="empty">No slides yet. Tap Add slide.</div>}
-          {p.items.map((it, i) => {
-            const isLive = i === liveIdx && p.isLive;
-            return (
-              <div className={`oprow ${i === si ? 'pv' : ''} ${isLive ? 'lv' : ''} ${it.camera ? 'cam' : ''}`} key={i}>
-                <span className="num">{i + 1}</span>
-                <button className="t" onClick={() => { setPrevCam(0); if (wide) startEdit(i); setSel(i); }}>
-                  <strong>{it.title}</strong>
-                  <span className="chips">
-                    {chipsOf(it, isLive).map((c, k) => (
-                      <span key={k} className={`chip ${c.k || ''}`}>{c.t}</span>
-                    ))}
-                  </span>
-                </button>
-                <button className="ic pushi" onClick={() => { setSel(i); setPrevCam(0); save({ currentIndex: i, ui: { cam: 0, blank: false } }); }} aria-label="Push slide to live">Push</button>
-                <button className="ghost ic" onClick={() => startEdit(i)} aria-label="Edit slide">Edit</button>
-                <button className="ghost ic" onClick={() => remove(i)} aria-label="Delete slide">Delete</button>
-              </div>
-            );
-          })}
-          <details className="help">
-            <summary>How slides move on by themselves</summary>
-            <p>A slide moves to the next one by itself when its audio, video, break or &quot;show for&quot; time ends. A slide with none of these stays until you push another. After the last slide only the background stays.</p>
-            <p>Slides tagged &quot;Length unknown&quot; cannot do this: open Edit and press Save changes to read the length again.</p>
-          </details>
           </div>
         </>
       )}
@@ -629,9 +571,12 @@ export default function Control({ params }: { params: { id: string } }) {
             <p className="hint" style={{ marginBottom: 0 }}>Now: {bgNow === 'night' ? 'Night sky' : bgNow.startsWith('code:') ? 'Custom code' : bgNow || 'Plain'}</p>
             <div style={{ marginTop: 14 }}>
               <p className="hint" style={{ margin: '0 0 8px' }}>সেভ করা ব্যাকগ্রাউন্ড</p>
-              {lib.length === 0 && <p className="hint">এখনো নেই। Admin পেজে যোগ করুন, বা নিচে বর্তমানটা সেভ করুন।</p>}
+              {lib.length === 0 && <p className="hint">এখনো নেই। নিচে বর্তমানটা সেভ করুন।</p>}
               {lib.map((b) => (
-                <button key={b.id} className={`ghost ${bgNow === b.value ? 'on' : ''}`} style={{ width: '100%', textAlign: 'left', marginBottom: 6 }} onClick={() => save({ background: b.value })}>{b.name}</button>
+                <div className="row" key={b.id}>
+                <button className={`ghost ${bgNow === b.value ? 'on' : ''}`} style={{ width: '100%', textAlign: 'left', marginBottom: 6 }} onClick={() => save({ background: b.value })}>{b.name}</button>
+                  <button className="ghost" onClick={async () => { if (!confirm('মুছবেন?')) return; await fetch('/api/backgrounds?id=' + b.id, { method: 'DELETE' }); loadLib(); }}>Delete</button>
+                </div>
               ))}
               {(ui.bgList || []).map((x) => (
                 <div className="row" key={x.name}>
@@ -692,13 +637,6 @@ export default function Control({ params }: { params: { id: string } }) {
           </div>
         </>
       )}
-
-      <div style={{ display: rt === 'camera' ? 'block' : 'none' }}>
-        <div className="card">
-          <h2>Live Camera</h2>
-          <CameraPanel />
-        </div>
-      </div>
 
       </div>
 
