@@ -42,7 +42,7 @@ jobs:
         run: |
           mkdir -p offline/livekit
           curl -fL -o lk.zip https://github.com/livekit/livekit/releases/download/v1.13.7/livekit_1.13.7_windows_amd64.zip
-          unzip -o lk.zip livekit-server.exe -d offline/livekit
+          7z x lk.zip livekit-server.exe -ooffline/livekit -y
       - name: Build the installer
         working-directory: offline
         run: |
