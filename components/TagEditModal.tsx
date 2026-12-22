@@ -1,9 +1,10 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { parseFont } from '@/lib/gfont';
 import { useUploadedFonts } from '@/lib/uploadedFonts';
 import { listFonts, swapFont, stripFontLinks } from '@/lib/codeFonts';
 import { GF } from '@/lib/fontList';
+import { FIELDS, fillStyle, uses } from '@/lib/tagStyle';
 
 const DEF: any = {
   name: '', sub: '', details: '', showDetails: true,
@@ -62,10 +63,16 @@ export default function TagEditModal({
   onDelete?: () => void;
   onClose: () => void;
 }) {
-  const [f, setF] = useState<any>(() => ({ ...DEF, ...(init || {}), look: init ? typeOf(init) : lock || 'classic', code: stripFontLinks(String((init || {}).code || '')) }));
+  const [f, setF] = useState<any>(() => ({ ...DEF, ...(init || {}), look: init ? (init.tpl ? 'tpl' : typeOf(init)) : lock || 'classic', code: stripFontLinks(String((init || {}).code || '')) }));
   const [err, setErr] = useState('');
   const set = (k: string, v: any) => setF((o: any) => ({ ...o, [k]: v }));
 
+  const [styles, setStyles] = useState<any[]>([]);
+  useEffect(() => {
+    fetch('/api/tag-styles', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).then(setStyles).catch(() => {});
+  }, []);
+  // a deleted style keeps working: the tag carries its own copy
+  const tplCode: string = (styles.find((s) => s.id === f.tpl) || {}).code || f.tplCode || '';
   const upFonts = useUploadedFonts();
   const look = f.look;
   const isCode = look === 'code';
@@ -115,7 +122,7 @@ export default function TagEditModal({
       ...(look === 'timer' ? { tsec } : {}),
       ...quiz,
     };
-    onSave(out);
+    onSave(look === 'tpl' ? { ...out, look: 'code', tplCode, code: stripFontLinks(fillStyle(tplCode, out)) } : { ...out, tpl: '', tplCode: '' });
   }
 
   const showSub = look === 'classic' || look === 'light' || look === 'event' || look === 'topic' || look === 'rings';
@@ -140,10 +147,12 @@ export default function TagEditModal({
         {!lock && (
           <>
             <label>Style</label>
-            <select value={look} onChange={(e) => set('look', e.target.value)}>
+            <select value={look === 'tpl' ? 'tpl:' + f.tpl : look} onChange={(e) => { const v = e.target.value; setF((o: any) => (v.startsWith('tpl:') ? { ...o, look: 'tpl', tpl: v.slice(4), tplCode: '' } : { ...o, look: v })); }}>
               {TYPES.map(([v, t]) => (
                 <option key={v} value={v}>{t}</option>
               ))}
+              {styles.map((s) => <option key={s.id} value={'tpl:' + s.id}>★ {s.name}</option>)}
+              {look === 'tpl' && !styles.some((s) => s.id === f.tpl) && <option value={'tpl:' + f.tpl}>★ সেভ করা স্টাইল</option>}
             </select>
           </>
         )}
@@ -158,6 +167,22 @@ export default function TagEditModal({
           </>
         )}
 
+        {look === 'tpl' && (
+          <>
+            {FIELDS.filter(([k]) => uses(tplCode, k)).map(([k, t]) => (
+              <div key={k}>
+                <label>{t}</label>
+                <textarea rows={2} value={f[k] || ''} onChange={(e) => set(k, e.target.value)} />
+              </div>
+            ))}
+            {['c1', 'c2'].filter((k) => uses(tplCode, k)).map((k) => (
+              <div key={k}>
+                <label>রং {k === 'c1' ? '১' : '২'}</label>
+                <input type="color" value={f[k]} onChange={(e) => set(k, e.target.value)} />
+              </div>
+            ))}
+          </>
+        )}
         {look === 'timer' && (
           <>
             <label>সময় (মিনিট : সেকেন্ড)</label>
@@ -286,7 +311,7 @@ export default function TagEditModal({
           </div>
         )}
 
-        {!isCode && (
+        {!isCode && look !== 'tpl' && (
           <>
             <label>Size</label>
             <select value={f.size} onChange={(e) => set('size', e.target.value)}>

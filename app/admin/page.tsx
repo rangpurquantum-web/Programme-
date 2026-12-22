@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import TagStyles from '@/components/TagStyles';
 
 type P = { _id: string; title: string; items: unknown[]; isLive: boolean };
 
@@ -61,6 +62,7 @@ export default function Home() {
 
   return (
     <main className="wrap">
+      <p><Link href="/home">← প্রোগ্রাম লিস্ট</Link></p>
       <h1>ProgramFlow</h1>
       <p className="sub">Plan your event program and show it live on any screen.</p>
       <div className="row">
@@ -82,6 +84,8 @@ export default function Home() {
           </div>
         </div>
       ))}
+
+      <TagStyles />
 
       <h2 style={{ marginTop: 32 }}>ব্যাকগ্রাউন্ড লাইব্রেরি</h2>
       <p className="sub">এখানে সেভ করলে যেকোনো প্রোগ্রামের Look ট্যাব থেকে এক টাচে ব্যবহার করা যাবে।</p>

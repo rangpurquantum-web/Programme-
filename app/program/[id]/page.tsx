@@ -3,6 +3,7 @@ import { uploadLocal } from '@/lib/cloudinaryUpload';
 import AudioControl from '@/components/AudioControl';
 import VideoControl from '@/components/VideoControl';
 import LowerThirdControl from "@/components/LowerThirdControl";
+import TagStyles from '@/components/TagStyles';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { locate } from '@/lib/timeline';
@@ -439,7 +440,7 @@ export default function Control({ params }: { params: { id: string } }) {
     <main className="op">
       <div className="opbar">
         <div>
-          <Link href="/admin" style={{ color: '#9ca3af' }}>← All programs</Link>
+          <Link href="/home" style={{ color: '#9ca3af' }}>← প্রোগ্রাম লিস্ট</Link>
           <h1>{p.title}</h1>
         </div>
       </div>
@@ -651,6 +652,7 @@ export default function Control({ params }: { params: { id: string } }) {
         <>
           <div className="card">
             <LowerThirdControl ui={ui} save={save} codeOnly />
+            <TagStyles />
           </div>
           <button className="ghost" style={{ width: '100%' }} onClick={() => window.open(window.location.pathname.replace('/program/', '/control/'), '_blank')}>Open controller ▸</button>
         </>

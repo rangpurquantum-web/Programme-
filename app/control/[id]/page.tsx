@@ -361,6 +361,7 @@ export default function Control({ params }: { params: { id: string } }) {
       <style>{CSS}</style>
 
       <div className="top">
+        <a href="/home" aria-label="প্রোগ্রাম লিস্ট" style={{ color: 'inherit', textDecoration: 'none', fontSize: 22, padding: '0 10px' }}>←</a>
         <div className="t">
           <b>{p.title}</b>
         </div>

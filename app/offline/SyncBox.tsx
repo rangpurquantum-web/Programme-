@@ -8,6 +8,7 @@ export default function SyncBox() {
   const [force, setForce] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<any>(null);
+  const [edit, setEdit] = useState(false);
 
   useEffect(() => {
     fetch('/api/local/sync', { cache: 'no-store' })
@@ -29,6 +30,7 @@ export default function SyncBox() {
       setResult(j);
       if (r.ok) {
         setHasKey(true);
+        setEdit(false);
         setForce(false);
       }
     } catch {
@@ -43,8 +45,16 @@ export default function SyncBox() {
   return (
     <section>
       <h2 style={{ fontSize: 18, margin: '26px 0 8px' }}>🔄 অনলাইনের সাথে সিঙ্ক</h2>
-      <input style={input} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://আপনার-সাইট.vercel.app" />
-      <input style={input} type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder={hasKey ? 'সিঙ্ক কী সেভ করা আছে' : 'সিঙ্ক কী'} />
+      {hasKey && !edit ? (
+        <p style={{ color: '#8b95b8', wordBreak: 'break-all' }}>
+          {url} <button style={{ background: 'none', border: 0, color: '#9db0ff', cursor: 'pointer' }} onClick={() => setEdit(true)}>বদলান</button>
+        </p>
+      ) : (
+        <>
+          <input style={input} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://আপনার-সাইট.vercel.app" />
+          <input style={input} type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder={hasKey ? 'সিঙ্ক কী সেভ করা আছে' : 'সিঙ্ক কী'} />
+        </>
+      )}
       <div style={{ display: 'flex', gap: 8 }}>
         <button style={btn} disabled={busy} onClick={() => run('pull')}>⬇ অনলাইন থেকে আনুন</button>
         <button style={btn} disabled={busy} onClick={() => run('push')}>⬆ অনলাইনে পাঠান</button>

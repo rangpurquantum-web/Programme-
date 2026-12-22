@@ -4,9 +4,11 @@ import { createHash } from 'crypto';
 import { db } from '@/lib/db';
 import { mediaDb } from '@/lib/mediaDb';
 import { sdDb } from '@/lib/sadakayonDb';
+import { tagStyleDb } from '@/lib/tagStyleDb';
 
 // key = how the same row is recognised on both sides; skip = columns that are not copied
 export const TABLES = {
+  tag_styles: { key: (r) => r.id, skip: [] },
   programs: { key: (r) => r.id, skip: ['current_index', 'is_live', 'shown_at'] },
   backgrounds: { key: (r) => r.id, skip: [] },
   media: { key: (r) => r.id, skip: [] },
@@ -17,6 +19,7 @@ export const TABLES = {
 async function ready() {
   await mediaDb();
   await sdDb();
+  await tagStyleDb();
   return db();
 }
 
