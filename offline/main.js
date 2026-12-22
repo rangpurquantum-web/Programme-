@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const http = require('http');
 const { spawn } = require('child_process');
+const vcam = require('./vcam');
 
 const PORT = Number(process.env.PF_PORT) || 3210;
 const BASE = `http://localhost:${PORT}`;
@@ -207,6 +208,7 @@ function buildMenu() {
           { label: 'লাইভ স্ক্রিন', click: openDisplay },
           { label: 'Editor', click: openControl },
           { type: 'separator' },
+          ...vcam.menu(BASE, webPrefs),
           { label: 'ডেটার ফোল্ডার খুলুন', click: () => shell.openPath(app.getPath('userData')) },
           { label: 'বন্ধ করুন', role: 'quit' },
         ],

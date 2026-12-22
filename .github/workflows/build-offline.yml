@@ -43,6 +43,16 @@ jobs:
           mkdir -p offline/livekit
           curl -fL -o lk.zip https://github.com/livekit/livekit/releases/download/v1.13.7/livekit_1.13.7_windows_amd64.zip
           7z x lk.zip livekit-server.exe -ooffline/livekit -y
+      - name: Build virtual webcam
+        shell: cmd
+        run: |
+          set VSCMD_START_DIR=%CD%
+          git clone --depth 1 https://github.com/tshino/softcam.git sc
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          msbuild sc\softcam.sln /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 || exit /b 1
+          mkdir offline\vcam\bin
+          cl /EHsc /O2 /MT offline\vcam\send.cpp /I sc\dist\include sc\dist\lib\x64\softcam.lib /Fe:offline\vcam\bin\send.exe || exit /b 1
+          copy sc\dist\bin\x64\softcam.dll offline\vcam\bin\
       - name: Build the installer
         working-directory: offline
         run: |

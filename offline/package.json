@@ -15,8 +15,8 @@
   "build": {
     "appId": "com.programflow.offline",
     "productName": "ProgramFlow Offline",
-    "files": ["main.js", "preload.js"],
-    "extraResources": [{ "from": "server", "to": "server" }, { "from": "livekit", "to": "livekit" }],
+    "files": ["main.js", "preload.js", "vcam.js"],
+    "extraResources": [{ "from": "server", "to": "server" }, { "from": "vcam/bin", "to": "vcam" }, { "from": "livekit", "to": "livekit" }],
     "win": { "target": "nsis" },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
   }
