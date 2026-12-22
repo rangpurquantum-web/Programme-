@@ -1,0 +1,66 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Galada&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#d6e2f5}
+#stage{position:absolute;left:50%;top:50%;width:1920px;overflow:hidden;background:radial-gradient(ellipse at 30% 25%,#e6eefa,transparent 55%),radial-gradient(ellipse at 75% 70%,#c9d8f1,transparent 60%),#d6e2f5}
+#art{position:absolute;inset:0;width:100%;height:100%}
+.sway{animation:sway 6s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-2.4deg)}to{transform:rotate(2.4deg)}}
+#title{position:absolute;right:90px;top:60px;display:flex;flex-direction:column;align-items:flex-end;font-family:Galada,'Hind Siliguri',cursive;filter:drop-shadow(0 0 8px #fff);animation:float 4s ease-in-out infinite;transform-origin:top right}
+#title span{line-height:1.25;white-space:nowrap;animation:in 1.2s cubic-bezier(.3,1.3,.5,1) both}
+.s{font-size:52px;color:#8e4b9e;margin-right:120px}.g{font-size:104px;color:#1f9bd7}.g~.g{color:#f08a12}
+@keyframes float{50%{translate:0 -10px}}
+@keyframes in{from{opacity:0;transform:translateX(420px) rotate(8deg)}}
+i{position:absolute;border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff 0 14%,#fff5 40%,#fffb);box-shadow:0 0 18px #4678b45c;animation:bub 7s ease-in-out infinite;opacity:0}
+@keyframes bub{0%{transform:translateY(50px) scale(.3)}25%,65%{opacity:.9}100%{opacity:0;transform:translateY(-90px) scale(1.15)}}
+</style></head><body><div id="stage"><svg id="art"></svg>
+<i style="right:380px;top:120px;width:80px;height:80px"></i><i style="right:70px;top:220px;width:56px;height:56px;animation-delay:-2.3s"></i><i style="right:250px;top:50px;width:40px;height:40px;animation-delay:-4.6s"></i>
+<div id="title"></div></div>
+<script>
+const text = new URLSearchParams(location.search).get('t') || 'মন\nভালো\nতো সব\nভালো';
+const lines = text.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 4);
+const title = document.getElementById('title');
+lines.forEach((l, i) => {
+  const s = document.createElement('span');
+  s.textContent = l;
+  s.className = lines.length === 1 || i % 2 ? 'g' : 's';
+  s.style.animationDelay = i * .35 + 's';
+  title.appendChild(s);
+});
+const svg = document.getElementById('art');
+const el = (n, a, p) => { const e = document.createElementNS('http://www.w3.org/2000/svg', n); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+let seed = 7;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const cols = ['#5a84ab', '#7099bb', '#8bb0cf', '#a7c3dc', '#c0d3e6'];
+function leaf(g, x, y, a, l, w) {
+  el('path', { d: `M0 0C${l*.3} ${-w} ${l*.75} ${-w*.7} ${l} 0C${l*.75} ${w*.7} ${l*.3} ${w} 0 0Z`, fill: cols[rnd() * 5 | 0], opacity: .85, transform: `translate(${x} ${y}) rotate(${a})` }, g);
+}
+function bloom(g, x, y) {
+  for (let i = 0; i < 5; i++) el('circle', { cx: x + Math.cos(i * 1.256) * 7, cy: y + Math.sin(i * 1.256) * 7, r: 7, fill: '#f6f9fd' }, g);
+  el('circle', { cx: x, cy: y, r: 3.5, fill: '#d9b45a' }, g);
+}
+function branch(x, y, a, len, flower) {
+  const g = el('g', { class: 'sway', style: `transform-origin:${x}px ${y}px;animation-duration:${5 + rnd()*4}s;animation-delay:${-rnd()*8}s` }, svg);
+  const r = a * Math.PI / 180, ex = x + Math.cos(r) * len * 2, ey = y + Math.sin(r) * len * 2;
+  el('path', { d: `M${x} ${y}L${ex} ${ey}`, stroke: '#6590b3', 'stroke-width': 2.5, fill: 'none' }, g);
+  for (let i = 1; i <= 7; i++) {
+    const t = i / 7.5, px = x + (ex - x) * t, py = y + (ey - y) * t, side = i % 2 ? 1 : -1;
+    if (flower) bloom(g, px + Math.cos(r + side * .9) * 50, py + Math.sin(r + side * .9) * 50);
+    else leaf(g, px, py, a + side * (35 + rnd() * 25), 110 - t * 35, 26);
+  }
+  if (flower) bloom(g, ex, ey); else leaf(g, ex, ey, a, 80, 22);
+}
+function fit() {
+  const long = Math.max(innerWidth, innerHeight), H = Math.round(1920 * Math.min(innerWidth, innerHeight) / long);
+  const st = document.getElementById('stage');
+  st.style.height = H + 'px';
+  st.style.transform = `translate(-50%,-50%) rotate(${innerHeight > innerWidth ? 90 : 0}deg) scale(${long / 1920})`;
+  svg.setAttribute('viewBox', `0 0 1920 ${H}`);
+  svg.innerHTML = ''; seed = 7;
+  [[-8,10,38,200],[10,-6,62,170],[-6,60,20,190],[20,-8,78,120]].forEach(([x,y,a,l]) => branch(x * 2, y * 2, a, l));
+  [[1928,H-20,205,210,1],[1880,H+8,240,190,1],[1926,H-180,192,150],[1780,H+6,252,140]].forEach(([x,y,a,l,f]) => branch(x, y, a, l, f));
+  for (let i = 0; i < 50; i++) el('circle', { cx: i % 2 ? rnd() * 700 : 1400 + rnd() * 520, cy: i % 2 ? rnd() * 300 : H - rnd() * 400, r: 2 + rnd() * 3.5, fill: '#d9b45a' }, svg);
+  title.style.transform = `scale(${Math.min(1, 800 / (title.offsetWidth || 800))})`;
+}
+addEventListener('resize', fit); fit(); document.fonts.ready.then(fit);
+</script></body></html>

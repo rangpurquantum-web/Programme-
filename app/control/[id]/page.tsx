@@ -272,6 +272,7 @@ export default function Control({ params }: { params: { id: string } }) {
     const u: any = {};
     if (ui.lower) u.lower = { ...ui.lower, on: false };
     if (ui.banner) u.banner = { ...ui.banner, on: false };
+    if ((ui as any).greet) (u as any).greet = { ...(ui as any).greet, on: false };
     if (ui.ticker) u.ticker = { ...ui.ticker, on: false };
     patch({ ui: u });
   }
@@ -493,6 +494,14 @@ export default function Control({ params }: { params: { id: string } }) {
             </div>
 
             <OverlayEditor label="Edit scrolling text" value={ui.ticker} speed onSave={(v) => patch({ ui: { ticker: v } })} />
+
+            <div className="sec">সাজানো লেখা</div>
+            <div className="g1">
+              <B on={!!(ui as any).greet?.on} disabled={!(ui as any).greet?.text} onClick={() => patch({ ui: { greet: { ...(ui as any).greet, on: !(ui as any).greet?.on } } as any })}>
+                {(ui as any).greet?.on ? 'সাজানো লেখা ON' : 'সাজানো লেখা off'}
+              </B>
+            </div>
+            <OverlayEditor label="এক লাইনে একটা করে (সর্বোচ্চ ৪ লাইন), তারপর Save" value={(ui as any).greet} onSave={(v) => patch({ ui: { greet: v } as any })} />
 
             <div className="sec">LIVE badge</div>
             <div className="g1">
