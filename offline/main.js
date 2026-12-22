@@ -74,10 +74,38 @@ function serverEntry() {
   return path.join(dir, 'server.js');
 }
 
+const CAM_PASS = 'change-me-2468';
+const LK_KEY = 'pflocal';
+const LK_SECRET = require('crypto').randomBytes(32).toString('hex');
+
+function lanIp() {
+  const all = Object.entries(require('os').networkInterfaces())
+    .filter(([name]) => !/virtual|vmware|vethernet|loopback/i.test(name))
+    .flatMap(([, list]) => list)
+    .filter((n) => n.family === 'IPv4' && !n.internal);
+  const best = all.find((n) => n.address.startsWith('192.168.')) || all[0];
+  return best ? best.address : '127.0.0.1';
+}
+
+function startLiveKit() {
+  const dir = app.isPackaged ? process.resourcesPath : __dirname;
+  const exe = path.join(dir, 'livekit', 'livekit-server.exe');
+  if (!fs.existsSync(exe)) return;
+  const out = fs.openSync(logFile(), 'a');
+  const lk = spawn(exe, ['--bind', '0.0.0.0', '--node-ip', lanIp()], {
+    env: { ...process.env, LIVEKIT_KEYS: LK_KEY + ': ' + LK_SECRET },
+    stdio: ['ignore', out, out],
+    windowsHide: true,
+  });
+  lk.on('error', (e) => fs.appendFileSync(logFile(), 'livekit: ' + e.message + '\n'));
+  app.once('will-quit', () => lk.kill());
+}
+
 function startServer() {
   fs.mkdirSync(dataDir(), { recursive: true });
   const out = fs.openSync(logFile(), 'a');
   fs.writeSync(out, `\n--- start ${new Date().toISOString()} ---\n`);
+  startLiveKit();
   const entry = serverEntry();
   server = spawn(process.execPath, [entry], {
     cwd: path.dirname(entry),
@@ -88,6 +116,10 @@ function startServer() {
       PORT: String(PORT),
       HOSTNAME: '0.0.0.0',
       LOCAL_MODE: '1',
+      LIVEKIT_URL: 'ws://localhost:7880',
+      LIVEKIT_API_KEY: LK_KEY,
+      LIVEKIT_API_SECRET: LK_SECRET,
+      CAMERA_PASSCODE: CAM_PASS,
       PF_DATA: dataDir(),
       NEXT_TELEMETRY_DISABLED: '1',
     },

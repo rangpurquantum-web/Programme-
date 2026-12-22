@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { AccessToken } from "livekit-server-sdk";
 import { NextResponse } from "next/server";
 
@@ -29,5 +30,5 @@ export async function POST(req: Request) {
     canUpdateOwnMetadata: true,
   });
 
-  return NextResponse.json({ token: await at.toJwt(), url: LIVEKIT_URL });
+  return NextResponse.json({ token: await at.toJwt(), url: process.env.LOCAL_MODE === '1' ? 'ws://' + (headers().get('host') || 'localhost').split(':')[0] + ':7880' : LIVEKIT_URL });
 }

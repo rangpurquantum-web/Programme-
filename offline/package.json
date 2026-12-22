@@ -16,7 +16,7 @@
     "appId": "com.programflow.offline",
     "productName": "ProgramFlow Offline",
     "files": ["main.js", "preload.js"],
-    "extraResources": [{ "from": "server", "to": "server" }],
+    "extraResources": [{ "from": "server", "to": "server" }, { "from": "livekit", "to": "livekit" }],
     "win": { "target": "nsis" },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
   }
