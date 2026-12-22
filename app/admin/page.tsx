@@ -74,11 +74,11 @@ export default function Home() {
       {list.map((p) => (
         <div className="item" key={p._id}>
           <div>
-            <strong>{p.title}{p.isLive ? ' ⭐' : ''}</strong>
+            <strong>{p.title}</strong>
             <small>{p.isLive ? 'চলতি প্রোগ্রাম: /remote আর /control এটাই খুলবে' : 'চলতি করলে /remote আর /control এটাই খুলবে'}</small>
           </div>
           <div className="row" style={{ margin: 0 }}>
-            <button className={p.isLive ? 'btn' : 'ghost'} onClick={() => setMain(p._id, !p.isLive)}>{p.isLive ? '⭐ চলতি' : '☆ চলতি করুন'}</button>
+            <button className={p.isLive ? 'btn' : 'ghost'} onClick={() => setMain(p._id, !p.isLive)}>{p.isLive ? 'চলতি' : 'চলতি করুন'}</button>
             <Link className="btn" href={`/program/${p._id}`}>Open</Link>
             <button className="ghost" onClick={() => remove(p._id)}>Delete</button>
           </div>

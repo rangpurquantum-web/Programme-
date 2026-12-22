@@ -8,7 +8,7 @@ type BIPEvent = Event & {
 
 const KEY = 'pf-install-dismissed';
 
-export default function InstallButton({ label = 'Controller' }: { label?: string }) {
+export default function InstallButton({ label = 'Editor' }: { label?: string }) {
   const [ev, setEv] = useState<BIPEvent | null>(null);
   const [show, setShow] = useState(false);
   const [ios, setIos] = useState(false);

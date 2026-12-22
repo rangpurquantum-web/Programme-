@@ -48,7 +48,7 @@ export default function Home() {
           <b>{p.name}</b>
           <div className="row">
             <Link className="btn" href={`/sadakayon/edit/${p.id}`}>সম্পাদনা</Link>
-            <Link className="btn g" href={`/sadakayon/c/${p.ckey}`}>কন্ট্রোলার</Link>
+            <Link className="btn g" href={`/sadakayon/c/${p.ckey}`}>Editor</Link>
             <Link className="btn g" href={`/sadakayon/d/${p.dkey}`}>ডিসপ্লে</Link>
             <button className="g" onClick={() => create(p.id)}>কপি করে নতুন</button>
             <button className="g" onClick={() => del(p.id)}>🗑</button>

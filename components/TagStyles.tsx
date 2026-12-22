@@ -47,7 +47,7 @@ export default function TagStyles() {
 
   return (
     <section style={{ marginTop: 24 }}>
-      <h2 style={{ fontSize: 18 }}>🎨 ট্যাগ স্টাইল</h2>
+      <h2 style={{ fontSize: 18 }}>ট্যাগ স্টাইল</h2>
       {list.map((s) => (
         <div key={s.id} style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6 }}>
           <span style={{ marginRight: 'auto' }}>{s.name}</span>
@@ -56,7 +56,7 @@ export default function TagStyles() {
         </div>
       ))}
       {!open ? (
-        <button onClick={() => edit()}>＋ নতুন স্টাইল</button>
+        <button onClick={() => edit()}>নতুন স্টাইল</button>
       ) : (
         <div>
           <input style={field} value={name} onChange={(e) => setName(e.target.value)} placeholder="স্টাইলের নাম" />

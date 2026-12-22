@@ -4,10 +4,10 @@ import PwaRegister from '@/components/PwaRegister';
 import InstallButton from '@/components/InstallButton';
 
 export const metadata: Metadata = {
-  title: 'Controller',
+  title: 'Editor',
   manifest: '/api/control-manifest',
   icons: { apple: '/api/pwa-icon?s=180' },
-  appleWebApp: { capable: true, title: 'Controller', statusBarStyle: 'black' },
+  appleWebApp: { capable: true, title: 'Editor', statusBarStyle: 'black' },
 };
 
 export const viewport: Viewport = { themeColor: '#0b1020' };

@@ -140,7 +140,7 @@ export default function Edit() {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const links = keys.c
     ? [
-        ['কন্ট্রোলার', `${origin}/sadakayon/c/${keys.c}`],
+        ['Editor', `${origin}/sadakayon/c/${keys.c}`],
         ['ডিসপ্লে', `${origin}/sadakayon/d/${keys.d}`],
       ]
     : [];

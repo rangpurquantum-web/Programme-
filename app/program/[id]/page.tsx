@@ -2,7 +2,6 @@
 import { uploadLocal } from '@/lib/cloudinaryUpload';
 import AudioControl from '@/components/AudioControl';
 import VideoControl from '@/components/VideoControl';
-import LowerThirdControl from "@/components/LowerThirdControl";
 import TagStyles from '@/components/TagStyles';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -13,6 +12,8 @@ import { pdfSlides } from '@/lib/pdfSlides';
 import PdfImport from '@/components/PdfImport';
 import CameraPanel from '@/components/CameraPanel';
 import ProgramFiles from '@/components/ProgramFiles';
+import RemoteQR from '@/components/RemoteQR';
+import '../../desktop-editor.css';
 
 type Item = { title: string; speaker?: string; text?: string; image?: string; audio?: string; video?: string; countdown?: number; duration?: number; show?: number; size?: string; font?: string; color?: string; auto?: boolean; camera?: boolean };
 type Ui = { bgList?: { name: string; value: string }[]; cam?: number; blackout?: boolean; blank?: boolean; banner?: { text: string; on: boolean }; ticker?: { text: string; on: boolean } };
@@ -225,6 +226,14 @@ export default function Control({ params }: { params: { id: string } }) {
     return () => window.removeEventListener('bg-changed', loadLib);
   }, [loadLib]);
   const set = (k: string, v: string) => setF((o) => ({ ...o, [k]: v }));
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia('(min-width:1024px)');
+    const on = () => setWide(m.matches);
+    on();
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
 
   // Reads the length of older slides by itself, so every slide knows when it ends.
   const [tried] = useState(() => new Set<string>());
@@ -309,6 +318,7 @@ export default function Control({ params }: { params: { id: string } }) {
   }
 
   if (!p) return <main className="op">Loading…</main>;
+  const rt: Tab = wide && tab === 'slides' ? 'add' : tab;
 
   const bgNow = p.background || '';
   const ui: Ui = p.ui || {};
@@ -381,10 +391,12 @@ export default function Control({ params }: { params: { id: string } }) {
   function remove(i: number) {
     if (!p || !confirm('Delete this slide?')) return;
     const ci = Math.max(0, Math.min(p.currentIndex - (i < p.currentIndex ? 1 : 0), p.items.length - 2));
+    setEditing(null); setF(empty);
     save({ items: p.items.filter((_, j) => j !== i), currentIndex: ci });
   }
 
   const tabs: { id: Tab; label: string }[] = [
+    ...(wide ? [{ id: 'add' as Tab, label: 'Slide' }, { id: 'camera' as Tab, label: 'Camera' }] : []),
     { id: 'look', label: 'Look' },
     { id: 'tags', label: 'Animation' },
     { id: 'files', label: 'Files' },
@@ -437,17 +449,23 @@ export default function Control({ params }: { params: { id: string } }) {
   };
 
   return (
-    <main className="op">
+    <main className={wide ? 'op dk' : 'op'}>
       <div className="opbar">
         <div>
           <Link href="/home" style={{ color: '#9ca3af' }}>← প্রোগ্রাম লিস্ট</Link>
           <h1>{p.title}</h1>
         </div>
+        <div className="opacts">
+          <button className="ghost" onClick={() => window.open('/control/' + p._id, '_blank')}>Editor</button>
+          <RemoteQR id={p._id} />
+          <button className="ghost" onClick={() => window.open('/live/' + p._id + '?host=1', '_blank')}>Main screen</button>
+        </div>
       </div>
       {note && <p className="sub" style={{ color: 'var(--live)' }}>{note}</p>}
 
-      {tab === 'slides' && (
+      {(wide || tab === 'slides') && (
         <>
+          <div className="pane-center">
           <div className="card">
             <div className="opmons">
               {prevCam > 0 ? (
@@ -468,14 +486,14 @@ export default function Control({ params }: { params: { id: string } }) {
                   className={'camb ' + (prevCam === n ? 'sel' : '') + ' ' + (ui.cam === n ? 'onair' : '')}
                   onClick={() => setPrevCam(prevCam === n ? 0 : n)}
                 >
-                  Cam {n}{ui.cam === n ? ' ●' : ''}
+                  Cam {n}{ui.cam === n ? ' LIVE' : ''}
                 </button>
               ))}
             </div>
             {prevCam > 0 ? (
-              <button className="oppush" onClick={() => save({ ui: { cam: prevCam, blank: false } })}>Push Camera {prevCam} to live ▸</button>
+              <button className="oppush" onClick={() => save({ ui: { cam: prevCam, blank: false } })}>Push Camera {prevCam} to live</button>
             ) : (
-              <button className="oppush" disabled={!prev} onClick={() => save({ currentIndex: si, ui: { cam: 0, blank: false } })}>Push to live ▸</button>
+              <button className="oppush" disabled={!prev} onClick={() => save({ currentIndex: si, ui: { cam: 0, blank: false } })}>Push to live</button>
             )}
             {!!ui.cam && (
               <button className="ghost" style={{ width: '100%' }} onClick={() => save({ ui: { cam: 0, blank: false } })}>
@@ -485,10 +503,12 @@ export default function Control({ params }: { params: { id: string } }) {
           </div>
 
           <div className="qa">
-            <button className="qbtn" disabled={liveIdx >= last} onClick={() => { save({ currentIndex: liveIdx + 1, ui: { cam: 0, blank: false } }); setSel(liveIdx + 1); }}>Push next ▸▸</button>
+            <button className="qbtn" disabled={liveIdx >= last} onClick={() => { save({ currentIndex: liveIdx + 1, ui: { cam: 0, blank: false } }); setSel(liveIdx + 1); }}>Push next</button>
             <button className={`qbtn dark ${ui.blackout ? 'on' : ''}`} onClick={() => save({ ui: { blackout: !ui.blackout } })}>{ui.blackout ? 'Blackout ON' : 'Blackout'}</button>
           </div>
 
+          </div>
+          <div className="pane-left">
           <div className="sechead">
             <h2>Slides ({p.items.length})</h2>
             <button onClick={() => { setEditing(null); setF(empty); setTab('add'); }}>+ Add slide</button>
@@ -499,7 +519,7 @@ export default function Control({ params }: { params: { id: string } }) {
             return (
               <div className={`oprow ${i === si ? 'pv' : ''} ${isLive ? 'lv' : ''} ${it.camera ? 'cam' : ''}`} key={i}>
                 <span className="num">{i + 1}</span>
-                <button className="t" onClick={() => { setSel(i); setPrevCam(0); }}>
+                <button className="t" onClick={() => { setPrevCam(0); if (wide) startEdit(i); setSel(i); }}>
                   <strong>{it.title}</strong>
                   <span className="chips">
                     {chipsOf(it, isLive).map((c, k) => (
@@ -508,8 +528,8 @@ export default function Control({ params }: { params: { id: string } }) {
                   </span>
                 </button>
                 <button className="ic pushi" onClick={() => { setSel(i); setPrevCam(0); save({ currentIndex: i, ui: { cam: 0, blank: false } }); }} aria-label="Push slide to live">Push</button>
-                <button className="ghost ic" onClick={() => startEdit(i)} aria-label="Edit slide"><Ic d={D.edit} /></button>
-                <button className="ghost ic" onClick={() => remove(i)} aria-label="Delete slide"><Ic d={D.del} /></button>
+                <button className="ghost ic" onClick={() => startEdit(i)} aria-label="Edit slide">Edit</button>
+                <button className="ghost ic" onClick={() => remove(i)} aria-label="Delete slide">Delete</button>
               </div>
             );
           })}
@@ -518,10 +538,12 @@ export default function Control({ params }: { params: { id: string } }) {
             <p>A slide moves to the next one by itself when its audio, video, break or &quot;show for&quot; time ends. A slide with none of these stays until you push another. After the last slide only the background stays.</p>
             <p>Slides tagged &quot;Length unknown&quot; cannot do this: open Edit and press Save changes to read the length again.</p>
           </details>
+          </div>
         </>
       )}
 
-      {tab === 'add' && (
+      <div className="pane-right">
+      {rt === 'add' && (
         <>
           <div className="sechead"><h2>{editing !== null ? `Edit slide ${editing + 1}` : 'New slide'}</h2></div>
 
@@ -584,7 +606,7 @@ export default function Control({ params }: { params: { id: string } }) {
         </>
       )}
 
-      {tab === 'look' && (
+      {rt === 'look' && (
         <>
           <div className="card">
             <h2>Start time</h2>
@@ -611,10 +633,16 @@ export default function Control({ params }: { params: { id: string } }) {
               {lib.map((b) => (
                 <button key={b.id} className={`ghost ${bgNow === b.value ? 'on' : ''}`} style={{ width: '100%', textAlign: 'left', marginBottom: 6 }} onClick={() => save({ background: b.value })}>{b.name}</button>
               ))}
+              {(ui.bgList || []).map((x) => (
+                <div className="row" key={x.name}>
+                  <button className="ghost" onClick={() => save({ background: x.value })}>{x.name}</button>
+                  <button className="ghost" onClick={() => { if (confirm('মুছবেন?')) save({ ui: { bgList: (ui.bgList || []).filter((y) => y.name !== x.name) } }); }}>Delete</button>
+                </div>
+              ))}
               {bgNow && (
                 <div className="row" style={{ marginTop: 8, marginBottom: 0 }}>
                   <input value={bgName} onChange={(e) => setBgName(e.target.value)} placeholder="বর্তমানটা সেভ করতে নাম দিন" />
-                  <button onClick={saveBg}>⭐ সেভ</button>
+                  <button onClick={saveBg}>সেভ</button>
                 </div>
               )}
             </div>
@@ -627,51 +655,27 @@ export default function Control({ params }: { params: { id: string } }) {
             <button onClick={() => { if (code.trim()) { save({ background: 'code:' + code }); } }}>Use code</button>
           </div>
 
-          <div className="card">
-            <h2>Saved backgrounds</h2>
-            <p className="hint">Set a background, give it a name, and it stays here as a button.</p>
-            <div className="row">
-              <input value={pn} onChange={(e) => setPn(e.target.value)} placeholder="Name (e.g. Stage blue)" />
-              <button onClick={() => { const n = pn.trim(); if (!n || !bgNow || bgNow === 'night') return; save({ ui: { bgList: [...(ui.bgList || []).filter((x) => x.name !== n), { name: n, value: bgNow }] } }); setPn(''); }}>Save current</button>
-            </div>
-            <div className="seg">
-              {(ui.bgList || []).map((x) => (
-                <span key={x.name} style={{ display: 'flex', gap: 4, flex: 1 }}>
-                  <button className={`ghost ${bgNow === x.value ? 'on' : ''}`} onClick={() => save({ background: x.value })}>{x.name}</button>
-                  <button className="ghost" style={{ flex: 'none' }} onClick={() => { if (confirm('Delete "' + x.name + '"?')) save({ ui: { bgList: (ui.bgList || []).filter((y) => y.name !== x.name) } }); }}>✕</button>
-                </span>
-              ))}
-            </div>
-          </div>
         </>
       )}
 
-      {tab === 'files' && <ProgramFiles p={p} />}
+      {rt === 'files' && <ProgramFiles p={p} />}
 
-      {tab === 'tags' && (
-        <>
-          <div className="card">
-            <LowerThirdControl ui={ui} save={save} codeOnly />
-            <TagStyles />
-          </div>
-          <button className="ghost" style={{ width: '100%' }} onClick={() => window.open(window.location.pathname.replace('/program/', '/control/'), '_blank')}>Open controller ▸</button>
-        </>
-      )}
+      {rt === 'tags' && <TagStyles />}
 
-      {tab === 'audio' && (
+      {rt === 'audio' && (
         <div className="card">
           <AudioControl ui={ui} save={save} items={p.items} />
           <VideoControl ui={ui} save={save} items={p.items} />
         </div>
       )}
 
-      {tab === 'live' && (
+      {rt === 'live' && (
         <>
           <div className="card">
-            <h2>Controller ও Remote</h2>
+            <h2>Editor ও Remote</h2>
             <div className="qa" style={{ marginBottom: 0 }}>
-              <button className="qbtn" onClick={() => window.open(window.location.pathname.replace('/program/', '/control/'), '_blank')}>Open controller ▸</button>
-              <button className="qbtn" onClick={() => window.open(window.location.pathname.replace('/program/', '/remote/'), '_blank')}>Open remote ▸</button>
+              <button className="qbtn" onClick={() => window.open(window.location.pathname.replace('/program/', '/control/'), '_blank')}>Editor</button>
+              <RemoteQR id={p._id} />
             </div>
           </div>
 
@@ -689,17 +693,19 @@ export default function Control({ params }: { params: { id: string } }) {
         </>
       )}
 
-      <div style={{ display: tab === 'camera' ? 'block' : 'none' }}>
+      <div style={{ display: rt === 'camera' ? 'block' : 'none' }}>
         <div className="card">
           <h2>Live Camera</h2>
           <CameraPanel />
         </div>
       </div>
 
+      </div>
+
       <nav className="opnav">
         {tabs.map((t) => (
-          <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>
-            <Ic d={D[t.id]} />
+          <button key={t.id} className={rt === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>
+            
             {t.label}
           </button>
         ))}
