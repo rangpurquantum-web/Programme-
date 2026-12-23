@@ -48,16 +48,21 @@ exports.menu = (base, webPrefs) => [
   { label: 'Webcam বন্ধ', click: stop },
   { label: 'ডান-বাম উল্টাও', type: 'checkbox', click: (i) => { turn.h = i.checked; if (proc) { stop(); setTimeout(() => start(base, webPrefs), 800); } } },
   { label: 'উপর-নিচ উল্টাও', type: 'checkbox', click: (i) => { turn.v = i.checked; if (proc) { stop(); setTimeout(() => start(base, webPrefs), 800); } } },
+  { label: 'সাউন্ড চালু', click: () => { soundOn = true; applySound(); } },
+  { label: 'সাউন্ড বন্ধ', click: () => { soundOn = false; applySound(); } },
+  { label: 'সাউন্ড সেটিংস খুলুন (CABLE Input বাছুন)', click: () => require('electron').shell.openExternal('ms-settings:apps-volume') },
   { label: 'Webcam ইনস্টল (একবার)', click: install },
   { type: 'separator' },
 ];
 
-// লাইভ পেজে নিজে থেকে শব্দ চালু, আর webcam চললে অন্য উইন্ডো নীরব (প্রতিধ্বনি আটকাতে)
+// লাইভ পেজে নিজে থেকে শব্দ
+let soundOn = true;
 const SOUND_ON = "if ((location.pathname === '/' || location.pathname.startsWith('/live/')) && !location.search.includes('mon=1')) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }))";
-app.whenReady().then(() => setInterval(() => {
+function applySound() {
   for (const w of BrowserWindow.getAllWindows()) {
     if (w.isDestroyed()) continue;
-    w.webContents.executeJavaScript(SOUND_ON, true).catch(() => {});
-    w.webContents.setAudioMuted(!!win && w !== win);
+    if (soundOn) w.webContents.executeJavaScript(SOUND_ON, true).catch(() => {});
+    w.webContents.setAudioMuted(!soundOn || (!!win && w !== win));
   }
-}, 3000));
+}
+app.whenReady().then(() => setInterval(applySound, 3000));
