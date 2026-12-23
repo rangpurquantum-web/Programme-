@@ -30,5 +30,5 @@ export async function POST(req: Request) {
     canUpdateOwnMetadata: true,
   });
 
-  return NextResponse.json({ token: await at.toJwt(), url: process.env.LOCAL_MODE === '1' ? 'ws://' + (headers().get('host') || 'localhost').split(':')[0] + ':7880' : LIVEKIT_URL });
+  return NextResponse.json({ token: await at.toJwt(), url: process.env.LOCAL_MODE === '1' && headers().get('x-forwarded-proto') === 'https' ? 'wss://' + headers().get('host') : process.env.LOCAL_MODE === '1' ? 'ws://' + (headers().get('host') || 'localhost').split(':')[0] + ':7880' : LIVEKIT_URL });
 }

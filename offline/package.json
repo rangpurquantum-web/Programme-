@@ -19,7 +19,8 @@
       "main.js",
       "preload.js",
       "vcam.js",
-      "update.js"
+      "update.js",
+      "https.js"
     ],
     "extraResources": [
       {
@@ -50,6 +51,7 @@
     }
   },
   "dependencies": {
-    "electron-updater": "^6.3.0"
+    "electron-updater": "^6.3.0",
+    "selfsigned": "2.4.1"
   }
 }
