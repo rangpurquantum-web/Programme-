@@ -28,6 +28,7 @@ function start(base, webPrefs) {
   win.webContents.setFrameRate(FPS);
   win.webContents.on('did-finish-load', () => win.webContents.setZoomFactor(1 / sf));
   win.webContents.on('paint', (e, dirty, img) => { last = img; });
+  win.webContents.on('dom-ready', () => win.webContents.insertCSS('html,body{overflow:hidden!important} ::-webkit-scrollbar{display:none!important}'));
   win.loadURL(base + '/');
   timer = setInterval(() => {
     if (!last || p.stdin.writableNeedDrain) return;
