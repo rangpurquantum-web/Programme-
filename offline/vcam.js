@@ -51,3 +51,13 @@ exports.menu = (base, webPrefs) => [
   { label: 'Webcam ইনস্টল (একবার)', click: install },
   { type: 'separator' },
 ];
+
+// লাইভ পেজে নিজে থেকে শব্দ চালু, আর webcam চললে অন্য উইন্ডো নীরব (প্রতিধ্বনি আটকাতে)
+const SOUND_ON = "if ((location.pathname === '/' || location.pathname.startsWith('/live/')) && !location.search.includes('mon=1')) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }))";
+app.whenReady().then(() => setInterval(() => {
+  for (const w of BrowserWindow.getAllWindows()) {
+    if (w.isDestroyed()) continue;
+    w.webContents.executeJavaScript(SOUND_ON, true).catch(() => {});
+    w.webContents.setAudioMuted(!!win && w !== win);
+  }
+}, 3000));
