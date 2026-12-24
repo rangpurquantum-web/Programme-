@@ -1,16 +1,19 @@
-export const ITEMS = [
-  { k: 'lower', label: 'ট্যাগ', sel: '.tagbox', origin: 'center' },
-  { k: 'main', label: 'মূল লেখা', sel: '.slide, .cap', origin: 'center' },
-  { k: 'greet', label: 'সাজানো লেখা', sel: '#title', origin: 'top right' },
-  { k: 'annc', label: 'ঘোষণা', sel: '.annc', origin: 'center' },
-  { k: 'tick', label: 'টিকার', sel: '.tick', origin: 'bottom' },
-  { k: 'live', label: 'LIVE badge', sel: '.livetag', origin: 'top left' },
-];
+export type Box = { left: number; top: number; width: number; height: number };
 
-export function find(doc: Document, k: string, sel: string): HTMLElement[] {
-  if (k === 'greet') {
-    const inner = doc.querySelector<HTMLIFrameElement>('iframe[title="greet"]')?.contentDocument;
-    return inner ? Array.from(inner.querySelectorAll<HTMLElement>(sel)) : [];
-  }
-  return Array.from(doc.querySelectorAll<HTMLElement>(sel)).filter((el) => k !== 'lower' || el.childElementCount > 0);
+function keyOf(el: any): string {
+  if (el.tagName === 'IMG') return 'i:' + String(el.getAttribute('src') || '').slice(-60);
+  const t = Array.from(el.childNodes as any).filter((n: any) => n.nodeType === 3).map((n: any) => n.textContent).join('').trim();
+  return t && !['STYLE', 'SCRIPT', 'OPTION'].includes(el.tagName) ? 't:' + t.slice(0, 60) : '';
+}
+
+export function walk(doc: Document, cb: (el: any, key: string, box: Box) => void, dx = 0, dy = 0) {
+  doc.body?.querySelectorAll('*').forEach((el: any) => {
+    const r = el.getBoundingClientRect();
+    if (el.tagName === 'IFRAME') {
+      if (el.contentDocument) walk(el.contentDocument, cb, dx + r.left, dy + r.top);
+      return;
+    }
+    const k = keyOf(el);
+    if (k) cb(el, k, { left: r.left + dx, top: r.top + dy, width: r.width, height: r.height });
+  });
 }

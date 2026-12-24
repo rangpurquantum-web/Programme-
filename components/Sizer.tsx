@@ -1,15 +1,16 @@
 'use client';
 import { useEffect } from 'react';
-import { ITEMS, find } from './sizeItems';
+import { walk } from './sizeItems';
 
 export default function Sizer({ sizes }: { sizes?: Record<string, number> }) {
   useEffect(() => {
-    const apply = () => ITEMS.forEach((it) => find(document, it.k, it.sel).forEach((el) => {
-      (el.style as any).scale = String(sizes?.[it.k] ?? 1);
-      if (it.k === 'greet') return;
-      const tag = it.k === 'lower' ? el.querySelector<HTMLElement>('.lt3w') : null;
-      el.style.transformOrigin = tag ? (tag.style.right ? 'right bottom' : 'left bottom') : it.origin;
-    }));
+    const apply = () => walk(document, (el, k) => {
+      const s = sizes?.[k];
+      if (s === undefined && !el.dataset.pfs) return;
+      el.dataset.pfs = '1';
+      if (el.ownerDocument.defaultView.getComputedStyle(el).display === 'inline') el.style.display = 'inline-block';
+      el.style.scale = String(s ?? 1);
+    });
     apply();
     const h = setInterval(apply, 500);
     return () => clearInterval(h);
