@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 
-const W = 1280;
-const H = 720;
+const W = 1920;
+const H = 1080;
 
 export default function ControlPreview({ id }: { id: string }) {
   const [open, setOpen] = useState(true);

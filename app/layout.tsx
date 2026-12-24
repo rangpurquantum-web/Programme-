@@ -1,3 +1,4 @@
+import Stage from '@/components/Stage';
 import './globals.css';
 import type { ReactNode } from 'react';
 import GlobalLivePlayer from '@/components/GlobalLivePlayer';
@@ -14,7 +15,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <link href="/fonts/fonts.css" rel="stylesheet" />
       </head>
       <body>
-        {children}
+        <Stage>{children}</Stage>
         <GlobalLivePlayer />
       </body>
     </html>
