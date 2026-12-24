@@ -35,6 +35,7 @@ export default function CameraView({ cam = 1, sound }: { cam?: number; sound: bo
   useEffect(() => {
     const h: { room: Room | null; dead: boolean } = { room: null, dead: false };
     const want = 'cam' + cam;
+    let lost: any = null;
     setState('wait');
 
     async function start() {
@@ -53,6 +54,7 @@ export default function CameraView({ cam = 1, sound }: { cam?: number; sound: bo
             p.trackPublications.forEach((pub) => {
               const t = pub.track;
               if (!t) return;
+              (t as any).setPlayoutDelay?.(0);
               if (t.kind === Track.Kind.Video && vref.current) {
                 t.attach(vref.current);
                 hasVideo = true;
@@ -61,7 +63,13 @@ export default function CameraView({ cam = 1, sound }: { cam?: number; sound: bo
             });
           });
           setMirror(front);
-          setState(hasVideo ? 'live' : 'wait');
+          if (hasVideo) {
+            clearTimeout(lost);
+            lost = null;
+            setState('live');
+          } else if (!lost) {
+            lost = setTimeout(() => setState('wait'), 3000);
+          }
         };
         room.on(RoomEvent.TrackSubscribed, sync);
         room.on(RoomEvent.TrackUnsubscribed, sync);
@@ -73,6 +81,12 @@ export default function CameraView({ cam = 1, sound }: { cam?: number; sound: bo
           room.disconnect();
           return;
         }
+        room.on(RoomEvent.Disconnected, () => {
+          if (!h.dead) {
+            setState('wait');
+            setTimeout(() => { if (!h.dead) start(); }, 1000);
+          }
+        });
         sync();
       } catch {
         if (!h.dead) {
@@ -87,6 +101,7 @@ export default function CameraView({ cam = 1, sound }: { cam?: number; sound: bo
     start();
     return () => {
       h.dead = true;
+      clearTimeout(lost);
       h.room?.disconnect();
     };
   }, [cam]);
