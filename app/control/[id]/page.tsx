@@ -18,6 +18,7 @@ import CopyTag from '@/components/CopyTag';
 import CameraPopup from '@/components/CameraPopup';
 import WebTab from '@/components/WebTab';
 import RemoteQR from '@/components/RemoteQR';
+import SizePanel from '@/components/SizePanel';
 import '../../editor.css';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -383,7 +384,7 @@ export default function Control({ params }: { params: { id: string } }) {
 
       <CameraPopup open={camOpen} onClose={() => setCamOpen(false)} />
 
-      <div className="pane-center"><ControlPreview id={params.id} /></div>
+      <div className="pane-center"><ControlPreview id={params.id} /><SizePanel sizes={(ui as any).sizes} onSave={(s) => patch({ ui: { sizes: s } } as any)} /></div>
 
       <div className="body">
         {err && <p className="err">{err}</p>}
