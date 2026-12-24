@@ -764,7 +764,7 @@ export default function Live({ params }: { params: { id: string } }) {
           <iframe title="greet" src={'/greet.html?t=' + encodeURIComponent((ui as any).greet.text) + '&d=' + Math.round(8 / ((ui as any).greet.speed || 1))} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, zIndex: 1, pointerEvents: 'none' }} />
         )}
         <Sizer sizes={(ui as any).sizes} />
-        {(!mon || out || pv) && <LowerThird l={(ui as any).lower} />}
+        <div className="tagbox" style={{ position: 'absolute', inset: 0, zIndex: 20, pointerEvents: 'none' }}>{(!mon || out || pv) && <LowerThird l={(ui as any).lower} />}</div>
         <AudioPlayer a={(ui as any).audio} skew={slide !== null ? 0 : skew} on={sound && !silent} />
         <VideoPlayer v={(ui as any).video} skew={slide !== null ? 0 : skew} on={sound && !silent} onActive={setOvl}  />
         <CamBubble b={(ui as any).bubble} show={(!mon || out || pv) && !dark} />
