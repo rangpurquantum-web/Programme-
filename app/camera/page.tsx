@@ -182,7 +182,6 @@ export default function CameraPage() {
       await room.connect(data.url, data.token);
       await room.localParticipant.publishTrack(vTrack.current, {
         simulcast: false,
-        videoCodec: 'h264',
         videoEncoding: { maxBitrate: 2_500_000, maxFramerate: 30 },
         degradationPreference: "maintain-framerate",
       });

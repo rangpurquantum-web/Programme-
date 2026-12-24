@@ -54,7 +54,6 @@ export default function CameraView({ cam = 1, sound }: { cam?: number; sound: bo
             p.trackPublications.forEach((pub) => {
               const t = pub.track;
               if (!t) return;
-              (t as any).setPlayoutDelay?.(0);
               if (t.kind === Track.Kind.Video && vref.current) {
                 t.attach(vref.current);
                 hasVideo = true;
