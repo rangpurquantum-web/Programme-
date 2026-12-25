@@ -147,10 +147,56 @@ function UsbVideo({ id, show }: { id: string; show: boolean }) {
 }
 
 function PhoneVideo({ url, show }: { url: string; show: boolean }) {
-  const [t, setT] = useState(0);
+  const ref = useRef<HTMLCanvasElement>(null);
   const [ok, setOk] = useState(false);
-  return <img alt="" src={`${url}?t=${t}`} onLoad={() => setOk(true)} onError={() => { setOk(false); setTimeout(() => setT(Date.now()), 2000); }}
-    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', background: '#000', opacity: show && ok ? 1 : 0 }} />;
+  useEffect(() => {
+    let stop = false;
+    let ctrl = new AbortController();
+    async function run() {
+      while (!stop) {
+        ctrl = new AbortController();
+        let timer = setTimeout(() => ctrl.abort(), 4000);
+        try {
+          const r = await fetch(url + '?raw=1', { cache: 'no-store', signal: ctrl.signal });
+          const reader = r.body!.getReader();
+          let buf = new Uint8Array(0);
+          for (;;) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            clearTimeout(timer);
+            timer = setTimeout(() => ctrl.abort(), 4000);
+            const joined = new Uint8Array(buf.length + value.length);
+            joined.set(buf);
+            joined.set(value, buf.length);
+            buf = joined;
+            let last: Uint8Array | null = null;
+            for (;;) {
+              let end = -1;
+              for (let i = 0; i + 3 < buf.length; i++) if (buf[i] === 13 && buf[i + 1] === 10 && buf[i + 2] === 13 && buf[i + 3] === 10) { end = i + 4; break; }
+              if (end < 0) break;
+              const len = Number(/Content-Length: (\d+)/.exec(new TextDecoder().decode(buf.subarray(0, end)))?.[1] || 0);
+              if (buf.length < end + len) break;
+              if (len) last = buf.slice(end, end + len);
+              buf = buf.slice(end + len);
+            }
+            const c = ref.current;
+            if (last && c) {
+              const img = await createImageBitmap(new Blob([last], { type: 'image/jpeg' }));
+              if (c.width !== img.width || c.height !== img.height) { c.width = img.width; c.height = img.height; }
+              c.getContext('2d')!.drawImage(img, 0, 0);
+              img.close();
+              setOk(true);
+            }
+          }
+        } catch {}
+        clearTimeout(timer);
+        if (!stop) await new Promise((res) => setTimeout(res, 800));
+      }
+    }
+    run();
+    return () => { stop = true; ctrl.abort(); };
+  }, [url]);
+  return <canvas ref={ref} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', background: '#000', opacity: show && ok ? 1 : 0 }} />;
 }
 
 export default function CameraView(props: Parameters<typeof RemoteCamera>[0]) {
