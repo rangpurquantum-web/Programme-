@@ -11,6 +11,25 @@ export function walk(doc: Document, cb: (el: any, key: string, box: Box) => void
     const r = el.getBoundingClientRect();
     if (el.tagName === 'IFRAME') {
       if (el.contentDocument) walk(el.contentDocument, cb, dx + r.left, dy + r.top);
+      else if (el.pfItems) {
+        // sandboxed custom code: it reports its own items and applies changes itself
+        const z = el.clientWidth ? r.width / el.clientWidth : 1;
+        const send = (m: any) => el.contentWindow?.postMessage(m, '*');
+        el.pfItems.forEach((it: any) => {
+          const proxy = {
+            tagName: it.img ? 'IMG' : 'DIV',
+            offsetWidth: it.ow,
+            dataset: {},
+            ownerDocument: { defaultView: { getComputedStyle: () => ({ fontSize: it.fs, display: 'block' }) } },
+            style: {
+              set scale(v: string) { send({ pfScale: [it.k, Number(v)] }); },
+              set outline(v: string) { send({ pfMark: v ? it.k : '' }); },
+              set display(_: string) {},
+            },
+          };
+          cb(proxy, it.k, { left: dx + r.left + it.left * z, top: dy + r.top + it.top * z, width: it.width * z, height: it.height * z });
+        });
+      }
       return;
     }
     const k = keyOf(el);
