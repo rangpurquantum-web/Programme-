@@ -754,17 +754,19 @@ export default function Live({ params }: { params: { id: string } }) {
         )}
 
 
-        {camNo > 0 && slide === null && !blank && !dark && (
-          <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
-            <CameraView cam={camNo} sound={sound && !silent} />
-          </div>
-        )}
+        <div style={{ position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none', opacity: camNo > 0 && slide === null && !blank && !dark ? 1 : 0 }}>
+          <CameraView cam={camNo || 1} sound={camNo > 0 && slide === null && !blank && !dark && sound && !silent} />
+        </div>
 
         {(ui as any).greet?.on && (ui as any).greet?.text && !blank && !dark && (
           <iframe title="greet" src={'/greet.html?t=' + encodeURIComponent((ui as any).greet.text) + '&d=' + Math.round(8 / ((ui as any).greet.speed || 1))} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, zIndex: 1, pointerEvents: 'none' }} />
         )}
         <Sizer sizes={(ui as any).sizes} />
-        <div className="tagbox" style={{ position: 'absolute', inset: 0, zIndex: 20, pointerEvents: 'none' }}>{(!mon || out || pv) && <LowerThird l={(ui as any).lower} />}</div>
+        <div className="tagbox" style={{ position: 'absolute', inset: 0, zIndex: 20, pointerEvents: 'none' }}>{(!mon || out || pv) && (
+          <div style={(ui as any).lower?.box ? { position: 'absolute', inset: 0, zIndex: 20, pointerEvents: 'none', transform: `translate(${(ui as any).lower.box.x / 12.8}%, ${(ui as any).lower.box.y / 7.2}%) scale(${(ui as any).lower.box.s})` } : { display: 'contents' }}>
+            <LowerThird l={(ui as any).lower} />
+          </div>
+        )}</div>
         <AudioPlayer a={(ui as any).audio} skew={slide !== null ? 0 : skew} on={sound && !silent} />
         <VideoPlayer v={(ui as any).video} skew={slide !== null ? 0 : skew} on={sound && !silent} onActive={setOvl}  />
         <CamBubble b={(ui as any).bubble} show={(!mon || out || pv) && !dark} />

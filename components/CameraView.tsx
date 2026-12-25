@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Room, RoomEvent, Track } from 'livekit-client';
 
-export default function CameraView({ cam = 1, sound }: { cam?: number; sound: boolean }) {
+function RemoteCamera({ cam = 1, sound }: { cam?: number; sound: boolean }) {
   const vref = useRef<HTMLVideoElement>(null);
   const aref = useRef<HTMLAudioElement>(null);
   const [state, setState] = useState<'wait' | 'live' | 'error'>('wait');
@@ -32,11 +32,17 @@ export default function CameraView({ cam = 1, sound }: { cam?: number; sound: bo
     };
   }, []);
 
+  // one connection stays open; changing camera only switches which video is shown
+  const wantRef = useRef('cam' + cam);
+  const syncRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    wantRef.current = 'cam' + cam;
+    setState('wait');
+    syncRef.current();
+  }, [cam]);
+
   useEffect(() => {
     const h: { room: Room | null; dead: boolean } = { room: null, dead: false };
-    const want = 'cam' + cam;
-    let lost: any = null;
-    setState('wait');
 
     async function start() {
       try {
@@ -49,7 +55,7 @@ export default function CameraView({ cam = 1, sound }: { cam?: number; sound: bo
           let hasVideo = false;
           let front = false;
           room.remoteParticipants.forEach((p) => {
-            if (p.identity !== want) return;
+            if (p.identity !== wantRef.current) return;
             if (p.attributes?.facing === 'user') front = true;
             p.trackPublications.forEach((pub) => {
               const t = pub.track;
@@ -62,14 +68,9 @@ export default function CameraView({ cam = 1, sound }: { cam?: number; sound: bo
             });
           });
           setMirror(front);
-          if (hasVideo) {
-            clearTimeout(lost);
-            lost = null;
-            setState('live');
-          } else if (!lost) {
-            lost = setTimeout(() => setState('wait'), 3000);
-          }
+          setState(hasVideo ? 'live' : 'wait');
         };
+        syncRef.current = sync;
         room.on(RoomEvent.TrackSubscribed, sync);
         room.on(RoomEvent.TrackUnsubscribed, sync);
         room.on(RoomEvent.ParticipantConnected, sync);
@@ -80,12 +81,6 @@ export default function CameraView({ cam = 1, sound }: { cam?: number; sound: bo
           room.disconnect();
           return;
         }
-        room.on(RoomEvent.Disconnected, () => {
-          if (!h.dead) {
-            setState('wait');
-            setTimeout(() => { if (!h.dead) start(); }, 1000);
-          }
-        });
         sync();
       } catch {
         if (!h.dead) {
@@ -100,13 +95,12 @@ export default function CameraView({ cam = 1, sound }: { cam?: number; sound: bo
     start();
     return () => {
       h.dead = true;
-      clearTimeout(lost);
       h.room?.disconnect();
     };
-  }, [cam]);
+  }, []);
 
   return (
-    <div style={{ position: 'absolute', inset: 0, background: '#000' }}>
+    <div style={{ position: 'absolute', inset: 0, background: '#000', opacity: state === 'live' ? 1 : 0 }}>
       <video
         ref={vref}
         autoPlay
@@ -122,24 +116,49 @@ export default function CameraView({ cam = 1, sound }: { cam?: number; sound: bo
         }}
       />
       <audio ref={aref} autoPlay muted={!sound} />
-      {state !== 'live' && (
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: '#000',
-            color: '#fff',
-            fontSize: '1.2rem',
-            textAlign: 'center',
-            padding: 12,
-          }}
-        >
-          {state === 'error' ? 'Camera unavailable' : 'Waiting for Camera ' + cam + '…'}
-        </div>
-      )}
     </div>
   );
+}
+
+// Windows software: a USB camera chosen on /usbcam is opened directly on this PC (no internet)
+const LOCAL = process.env.NEXT_PUBLIC_LOCAL_MODE === '1';
+
+function UsbVideo({ id, show }: { id: string; show: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    let stream: MediaStream | null = null;
+    let timer: any;
+    let gone = false;
+    async function open() {
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: id }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+        if (gone) return s.getTracks().forEach((t) => t.stop());
+        stream = s;
+        if (ref.current) ref.current.srcObject = s;
+        s.getVideoTracks()[0].onended = () => { timer = setTimeout(open, 2000); }; // cable pulled: retry
+      } catch {
+        if (!gone) timer = setTimeout(open, 2000);
+      }
+    }
+    open();
+    return () => { gone = true; clearTimeout(timer); stream?.getTracks().forEach((t) => t.stop()); };
+  }, [id]);
+  return <video ref={ref} autoPlay muted playsInline style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', background: '#000', opacity: show ? 1 : 0 }} />;
+}
+
+export default function CameraView(props: Parameters<typeof RemoteCamera>[0]) {
+  const [map, setMap] = useState<Record<string, string> | null>(null);
+  useEffect(() => {
+    const read = () => {
+      try { setMap(LOCAL ? JSON.parse(localStorage.getItem('pf-usb') || '{}') : {}); } catch { setMap({}); }
+    };
+    read();
+    window.addEventListener('storage', read);
+    return () => window.removeEventListener('storage', read);
+  }, []);
+  if (!map) return null;
+  const mine = map[String(props.cam)];
+  if (!mine) return <RemoteCamera {...props} />;
+  const ids = Array.from(new Set(Object.values(map).filter(Boolean)));
+  return <>{ids.map((id) => <UsbVideo key={id} id={id} show={id === mine} />)}</>;
 }
