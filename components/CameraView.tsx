@@ -146,6 +146,13 @@ function UsbVideo({ id, show }: { id: string; show: boolean }) {
   return <video ref={ref} autoPlay muted playsInline style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', background: '#000', opacity: show ? 1 : 0 }} />;
 }
 
+function PhoneVideo({ url, show }: { url: string; show: boolean }) {
+  const [t, setT] = useState(0);
+  const [ok, setOk] = useState(false);
+  return <img alt="" src={`${url}?t=${t}`} onLoad={() => setOk(true)} onError={() => { setOk(false); setTimeout(() => setT(Date.now()), 2000); }}
+    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', background: '#000', opacity: show && ok ? 1 : 0 }} />;
+}
+
 export default function CameraView(props: Parameters<typeof RemoteCamera>[0]) {
   const [map, setMap] = useState<Record<string, string> | null>(null);
   useEffect(() => {
@@ -160,5 +167,5 @@ export default function CameraView(props: Parameters<typeof RemoteCamera>[0]) {
   const mine = map[String(props.cam)];
   if (!mine) return <RemoteCamera {...props} />;
   const ids = Array.from(new Set(Object.values(map).filter(Boolean)));
-  return <>{ids.map((id) => <UsbVideo key={id} id={id} show={id === mine} />)}</>;
+  return <>{ids.map((id) => id.startsWith('http') ? <PhoneVideo key={id} url={id} show={id === mine} /> : <UsbVideo key={id} id={id} show={id === mine} />)}</>;
 }

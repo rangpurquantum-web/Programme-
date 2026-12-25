@@ -27,7 +27,7 @@ export default function UsbCamPage() {
     const next = { ...map, [n]: id };
     setMap(next);
     localStorage.setItem('pf-usb', JSON.stringify(next));
-    if (!id) return;
+    if (!id || id.startsWith('http')) return;
     try {
       const s = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: id } } });
       (video.current!.srcObject as MediaStream | null)?.getTracks().forEach((t) => t.stop());
@@ -49,7 +49,10 @@ export default function UsbCamPage() {
           <select value={map[n] || ''} onChange={(e) => choose(n, e.target.value)}>
             <option value="">USB নয় (ফোন ক্যামেরা)</option>
             {devices.map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || `ক্যামেরা ${i + 1}`}</option>)}
-          </select>
+          </select>{' '}
+          <input placeholder="ফোনের IP" defaultValue={(map[n] || '').match(/\/\/([^:]+)/)?.[1] || ''} key={map[n] || n}
+            onBlur={(e) => { const ip = e.target.value.trim(); if (ip) choose(n, `http://${ip}:8555/video`); }} />
+          {map[n]?.startsWith('http') && <img alt="" src={map[n]} style={{ display: 'block', width: 240, marginTop: 6 }} />}
         </p>
       ))}
       <button onClick={scan}>আবার খুঁজুন</button>
