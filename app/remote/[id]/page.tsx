@@ -130,6 +130,7 @@ export default function Remote({ params }: { params: { id: string } }) {
   const lastVol = useRef(0);
   const volRef = useRef<number | null>(null);
   const [edit, setEdit] = useState(false);
+  const [camOpen, setCamOpen] = useState(false);
   const skewRef = useRef(0);
   skewRef.current = skew;
   const rb = useRemoteBtns(patch, () => ({ ui: pRef.current?.ui || {}, skew: skewRef.current, list: pRef.current?.ui?.lowerList || [] }));
@@ -329,7 +330,23 @@ export default function Remote({ params }: { params: { id: string } }) {
           <div className="cw"><button className="c" onClick={hideTags} aria-label="Hide tag"><Ic d={IC.tag} /></button>Hide tag</div>
           <div className="cw"><button className={`c ${ui.audio?.url ? '' : 'off'}`} onClick={() => patch({ ui: { audio: null } })} aria-label="Stop audio"><Ic d={IC.music} /></button>Stop audio</div>
           <div className="cw"><button className={`c ${ui.video?.url ? '' : 'off'}`} onClick={() => patch({ ui: { video: null } })} aria-label="Stop video"><Ic d={IC.film} /></button>Stop video</div>
+          <div className="cw"><button className={`c ${ui.cam || ui.pip ? 'hot' : 'off'}`} onClick={() => setCamOpen(!camOpen)} aria-label="Camera"><Ic d={IC.film} /></button>Camera</div>
         </div>
+
+        {camOpen && (() => {
+          const round = ui.camShape === 'circle';
+          const now = ui.cam || ui.pip || 0;
+          const show = (n: number, circle: boolean) => patch({ ui: circle ? { camShape: 'circle', pip: n, cam: 0 } : { camShape: 'full', cam: n, pip: 0, blank: false } });
+          const chip = (on: boolean) => `chip ${on ? 'on' : ''}`;
+          return (
+            <div className="chips" style={{ flexWrap: 'wrap', flex: 'none' }}>
+              {[1, 2, 3].map((n) => <button key={n} className={chip(now === n)} onClick={() => show(n, round)}>Cam {n}</button>)}
+              <button className={chip(!round)} onClick={() => (now ? show(now, false) : patch({ ui: { camShape: 'full' } }))}>ফুল স্ক্রিন</button>
+              <button className={chip(round)} onClick={() => (now ? show(now, true) : patch({ ui: { camShape: 'circle' } }))}>গোল</button>
+              <button className="chip" onClick={() => patch({ ui: { cam: 0, pip: 0 } })}>ক্যামেরা লুকান</button>
+            </div>
+          );
+        })()}
 
         <div className="keys">
           {tab === 'my' && (

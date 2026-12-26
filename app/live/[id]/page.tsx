@@ -754,9 +754,18 @@ export default function Live({ params }: { params: { id: string } }) {
         )}
 
 
-        <div style={{ position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none', opacity: camNo > 0 && slide === null && !blank && !dark ? 1 : 0 }}>
-          <CameraView cam={camNo || 1} sound={camNo > 0 && slide === null && !blank && !dark && sound && !silent} />
-        </div>
+        {(() => {
+          const pip = camNo ? 0 : Number((ui as any).pip) || 0;
+          const on = pip ? !dark : camNo > 0 && slide === null && !blank && !dark;
+          return (
+            <div className={pip ? 'pf-circle' : undefined} style={pip
+              ? { position: 'absolute', right: '3%', bottom: '5%', width: '22%', aspectRatio: '1', borderRadius: '50%', overflow: 'hidden', zIndex: 18, pointerEvents: 'none', opacity: on ? 1 : 0 }
+              : { position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none', opacity: on ? 1 : 0 }}>
+              <style>{'.pf-circle video,.pf-circle img,.pf-circle canvas{object-fit:cover!important}'}</style>
+              <CameraView cam={camNo || pip || 1} sound={on && sound && !silent} />
+            </div>
+          );
+        })()}
 
         {(ui as any).greet?.on && (ui as any).greet?.text && !blank && !dark && (
           <iframe title="greet" src={'/greet.html?t=' + encodeURIComponent((ui as any).greet.text) + '&d=' + Math.round(8 / ((ui as any).greet.speed || 1))} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, zIndex: 1, pointerEvents: 'none' }} />
