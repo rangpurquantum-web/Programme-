@@ -777,7 +777,7 @@ export default function Live({ params }: { params: { id: string } }) {
           </div>
         )}</div>
         <AudioPlayer a={(ui as any).audio} skew={slide !== null ? 0 : skew} on={sound && !silent} />
-        <VideoPlayer v={(ui as any).video} skew={slide !== null ? 0 : skew} on={sound && !silent} onActive={setOvl}  />
+        <VideoPlayer v={(ui as any).video && { ...(ui as any).video, clear: !!(ui as any).clearVideos?.[(ui as any).video.url] }} skew={slide !== null ? 0 : skew} on={sound && !silent} onActive={setOvl}  />
         <CamBubble b={(ui as any).bubble} show={(!mon || out || pv) && !dark} />
         {/* BANNER */}
 

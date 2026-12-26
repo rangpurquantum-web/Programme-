@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import VideoBg from '@/components/VideoBg';
 import RemoteBtns from '@/components/RemoteBtns';
 import RemotePlayer from '@/components/RemotePlayer';
 import RemoteLive from '@/components/RemoteLive';
@@ -367,6 +368,7 @@ export default function Remote({ params }: { params: { id: string } }) {
 
         {err && <div className="err">{err}</div>}
       </div>
+      <VideoBg />
       <RemoteLive id={params.id} />
       <RemotePlayer
         M={M}

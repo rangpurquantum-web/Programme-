@@ -59,7 +59,7 @@ export default function VideoPlayer({ v, skew, on, onActive, fsBtn }: { v?: V | 
 
   if (!v || !v.url) return null;
   return (
-    <div ref={box} style={{ position: 'absolute', inset: 0, zIndex: 3, background: '#000', display: show ? 'block' : 'none', pointerEvents: 'none' }}>
+    <div ref={box} style={{ position: 'absolute', inset: 0, zIndex: 3, background: (v as any).clear ? 'transparent' : '#000', display: show ? 'block' : 'none', pointerEvents: 'none' }}>
       <video
         ref={el}
         key={v.url + v.n}
