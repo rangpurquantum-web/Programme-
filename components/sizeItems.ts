@@ -19,10 +19,10 @@ export function walk(doc: Document, cb: (el: any, key: string, box: Box) => void
           const proxy = {
             tagName: it.img ? 'IMG' : 'DIV',
             offsetWidth: it.ow,
-            dataset: {},
+            dataset: el.dataset,
             ownerDocument: { defaultView: { getComputedStyle: () => ({ fontSize: it.fs, display: 'block' }) } },
             style: {
-              set scale(v: string) { send({ pfScale: [it.k, Number(v)] }); },
+              set scale(v: string) { el.style.scale = v; },
               set outline(v: string) { send({ pfMark: v ? it.k : '' }); },
               set display(_: string) {},
             },

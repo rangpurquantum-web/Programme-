@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { walk } from './sizeItems';
 
 export default function Sizer({ sizes }: { sizes?: Record<string, number> }) {
+  (globalThis as any).__pfSizes = sizes || {};
   useEffect(() => {
     const apply = () => walk(document, (el, k) => {
       const s = sizes?.[k];

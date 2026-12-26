@@ -5,7 +5,7 @@ import { stripFontLinks } from '@/lib/codeFonts';
 // runs inside the sandboxed frame: lists texts/images and resizes them
 const SIZER = String.raw`<script>(function () {
   var sizes = {}, mark = '', marked = null;
-  var ALL = 't:পুরো ডিজাইন · ' + document.documentElement.innerHTML.length;
+  var ALL = 't:পুরো ডিজাইন · ' + __N__;
   function key(el) {
     if (el.tagName === 'IMG') return 'i:' + String(el.getAttribute('src') || '').slice(-60);
     var t = Array.prototype.filter.call(el.childNodes, function (n) { return n.nodeType === 3; })
@@ -23,7 +23,6 @@ const SIZER = String.raw`<script>(function () {
       x1 = Math.min(x1, r.left); y1 = Math.min(y1, r.top); x2 = Math.max(x2, r.right); y2 = Math.max(y2, r.bottom);
     });
     if (x1 === Infinity) { x1 = 0; y1 = 0; x2 = innerWidth; y2 = innerHeight; }
-    if (sizes[ALL] !== undefined) document.body.style.scale = String(sizes[ALL]);
     var found = mark === ALL ? document.body : null;
     if (marked && marked !== found) marked.style.outline = '';
     marked = found;
@@ -65,11 +64,11 @@ export default function CodeTag({ c, leaving }: { c: { code?: string; n: number 
     >
       <iframe
         ref={frame}
-        srcDoc={`<style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}</style>${stripFontLinks(c.code || '')}<link rel="stylesheet" href="/fonts/fonts.css">${SIZER}`}
+        srcDoc={`<style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}</style>${stripFontLinks(c.code || '')}<link rel="stylesheet" href="/fonts/fonts.css">${SIZER.replace('__N__', String((c.code || '').length))}`}
         sandbox="allow-scripts"
         title="Code tag"
         onLoad={() => setReady(true)}
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, background: 'transparent', opacity: ready ? 1 : 0, transition: 'opacity .5s ease' }}
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, background: 'transparent', scale: String((globalThis as any).__pfSizes?.['t:পুরো ডিজাইন · ' + (c.code || '').length] ?? 1), opacity: ready ? 1 : 0, transition: 'opacity .5s ease' }}
       />
     </div>
   );
