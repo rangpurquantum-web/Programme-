@@ -14,25 +14,21 @@ const SIZER = String.raw`<script>(function () {
   }
   function tick() {
     if (!document.body) return;
-    var items = [{ k: ALL, left: 0, top: 0, width: innerWidth, height: innerHeight, ow: innerWidth, fs: '100px' }];
-    var found = null;
-    if (sizes[ALL] !== undefined) document.body.style.scale = String(sizes[ALL]);
-    if (mark === ALL) found = document.body;
+    // the whole design is one item: everything grows and shrinks together
+    var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
     document.body.querySelectorAll('*').forEach(function (el) {
-      var k = key(el);
-      if (!k) return;
-      var cs = getComputedStyle(el);
-      if (sizes[k] !== undefined) {
-        if (cs.display === 'inline') el.style.display = 'inline-block';
-        el.style.scale = String(sizes[k]);
-      }
-      if (k === mark) found = el;
+      if (!key(el)) return;
       var r = el.getBoundingClientRect();
-      items.push({ k: k, img: el.tagName === 'IMG', ow: el.offsetWidth, fs: cs.fontSize, left: r.left, top: r.top, width: r.width, height: r.height });
+      if (!r.width || !r.height) return;
+      x1 = Math.min(x1, r.left); y1 = Math.min(y1, r.top); x2 = Math.max(x2, r.right); y2 = Math.max(y2, r.bottom);
     });
+    if (x1 === Infinity) { x1 = 0; y1 = 0; x2 = innerWidth; y2 = innerHeight; }
+    if (sizes[ALL] !== undefined) document.body.style.scale = String(sizes[ALL]);
+    var found = mark === ALL ? document.body : null;
     if (marked && marked !== found) marked.style.outline = '';
     marked = found;
     if (found) found.style.outline = '4px dashed #4c8dff';
+    var items = [{ k: ALL, left: x1, top: y1, width: x2 - x1, height: y2 - y1, ow: innerWidth, fs: '100px' }];
     parent.postMessage({ pfItems: items }, '*');
   }
   addEventListener('message', function (e) {
