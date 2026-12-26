@@ -68,7 +68,7 @@ export default function CodeTag({ c, leaving }: { c: { code?: string; n: number 
         sandbox="allow-scripts"
         title="Code tag"
         onLoad={() => setReady(true)}
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, background: 'transparent', scale: String((globalThis as any).__pfSizes?.['t:পুরো ডিজাইন · ' + (c.code || '').length] ?? 1), opacity: ready ? 1 : 0, transition: 'opacity .5s ease' }}
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, background: 'transparent', scale: String((globalThis as any).__pfSizes?.['t:পুরো ডিজাইন · ' + (c.code || '').length] ?? 1), translate: `${(globalThis as any).__pfSizes?.['x|t:পুরো ডিজাইন · ' + (c.code || '').length] ?? 0}vw ${(globalThis as any).__pfSizes?.['y|t:পুরো ডিজাইন · ' + (c.code || '').length] ?? 0}vh`, opacity: ready ? 1 : 0, transition: 'opacity .5s ease' }}
       />
     </div>
   );
