@@ -73,8 +73,9 @@ export default function CodeTag({ c, leaving }: { c: { code?: string; n: number 
         ref={frame}
         srcDoc={`<style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}</style>${stripFontLinks(c.code || '')}<link rel="stylesheet" href="/fonts/fonts.css">${SIZER.replace('__N__', String((c.code || '').length))}`}
         sandbox="allow-scripts"
+        allow="autoplay"
         title="Code tag"
-        onLoad={() => setReady(true)}
+        onLoad={() => { setReady(true); if (!/[?&]mon=1/.test(window.location.search)) frame.current?.contentWindow?.postMessage({ pfSound: true }, '*'); }}
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, background: 'transparent', scale: String((globalThis as any).__pfSizes?.['t:পুরো ডিজাইন · ' + (c.code || '').length] ?? 1), translate: `${(globalThis as any).__pfSizes?.['x|t:পুরো ডিজাইন · ' + (c.code || '').length] ?? 0}vw ${(globalThis as any).__pfSizes?.['y|t:পুরো ডিজাইন · ' + (c.code || '').length] ?? 0}vh`, opacity: ready ? 1 : 0, transition: 'opacity .5s ease' }}
       />
     </div>

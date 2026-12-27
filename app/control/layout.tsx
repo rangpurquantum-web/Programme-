@@ -1,4 +1,5 @@
 import VideoBg from '@/components/VideoBg';
+import CanvasLink from '@/components/CanvasLink';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import PwaRegister from '@/components/PwaRegister';
@@ -18,6 +19,7 @@ export default function ControlLayout({ children }: { children: ReactNode }) {
     <>
       <InstallButton />
       {children}
+      <CanvasLink />
       <VideoBg />
       <PwaRegister />
     </>
