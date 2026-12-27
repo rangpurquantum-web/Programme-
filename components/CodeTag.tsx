@@ -32,17 +32,24 @@ const SIZER = String.raw`<script>(function () {
   }
   addEventListener('message', function (e) {
     if (e.source !== parent || !e.data) return;
+    if (e.data.pfStep) document.querySelectorAll('img[data-gif]').forEach(function (i) { i.src = i.getAttribute('data-gif'); });
     if (e.data.pfScale) sizes[e.data.pfScale[0]] = e.data.pfScale[1];
     if ('pfMark' in e.data) mark = e.data.pfMark;
     tick();
   });
   setInterval(tick, 500);
+  // load the GIF ahead so the second tap is instant
+  addEventListener('load', function () { document.querySelectorAll('img[data-gif]').forEach(function (i) { new Image().src = i.getAttribute('data-gif'); }); });
 })();</script>`;
 
 export default function CodeTag({ c, leaving }: { c: { code?: string; n: number }; leaving: boolean }) {
   // The frame stays invisible until everything inside (images too) has loaded, then fades in.
   const [ready, setReady] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
+  const step = !!(c as any).reveal;
+  useEffect(() => {
+    if (step && ready) frame.current?.contentWindow?.postMessage({ pfStep: true }, '*');
+  }, [step, ready]);
   useEffect(() => {
     const got = (e: MessageEvent) => {
       const f: any = frame.current;

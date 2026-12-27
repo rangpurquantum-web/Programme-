@@ -101,7 +101,7 @@ export default function Editor({ params }: { params: { id: string } }) {
       return;
     }
     if (same(x)) {
-      patch({ ui: { lower: { ...lower, ...(x.look === 'quiz' && !lower.reveal ? { reveal: true } : { on: false }) } } });
+      patch({ ui: { lower: { ...lower, ...((x.look === 'quiz' || /data-gif=/.test(x.code || '')) && !lower.reveal ? { reveal: true } : { on: false }) } } });
       return;
     }
     const img = x.look === 'slide' ? x.img || items[x.slide]?.image || '' : x.img;

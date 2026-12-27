@@ -231,7 +231,7 @@ export default function Remote({ params }: { params: { id: string } }) {
     if (x.look === 'act') return;
     rb.stop(false);
     if (same(x)) {
-      if (x.look === 'quiz' && !lower.reveal) patch({ ui: { lower: { ...lower, reveal: true } } });
+      if ((x.look === 'quiz' || /data-gif=/.test(x.code || '')) && !lower.reveal) patch({ ui: { lower: { ...lower, reveal: true } } });
       else patch({ ui: { lower: { ...lower, on: false } } });
       return;
     }

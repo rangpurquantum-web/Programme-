@@ -211,7 +211,7 @@ export default function Control({ params }: { params: { id: string } }) {
       return;
     }
     clearTimeout(loopT.current);
-    if (activeTag === i && x?.look === 'quiz' && !lower?.reveal) {
+    if (activeTag === i && (x?.look === 'quiz' || /data-gif=/.test(x?.code || '')) && !lower?.reveal) {
       patch({ ui: { lower: { ...lower, reveal: true } } }); // second tap shows the answer
       return;
     }
