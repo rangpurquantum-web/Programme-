@@ -229,7 +229,7 @@ export default function Live({ params }: { params: { id: string } }) {
 
     tick();
 
-    const h = setInterval(tick, 1000);
+    const h = setInterval(tick, process.env.NEXT_PUBLIC_LOCAL_MODE === '1' ? 300 : 1000);
     const c = setInterval(() => setNow(Date.now()), 1000);
 
     return () => {
@@ -777,7 +777,7 @@ export default function Live({ params }: { params: { id: string } }) {
           </div>
         )}</div>
         <AudioPlayer a={(ui as any).audio} skew={slide !== null ? 0 : skew} on={sound && !silent} />
-        <VideoPlayer v={(ui as any).video && { ...(ui as any).video, clear: !!(ui as any).clearVideos?.[(ui as any).video.url] }} skew={slide !== null ? 0 : skew} on={sound && !silent} onActive={setOvl}  />
+        <VideoPlayer list={((ui as any).videoList || []).map((x: any) => x.url)} v={(ui as any).video && { ...(ui as any).video, clear: !!(ui as any).clearVideos?.[(ui as any).video.url] }} skew={slide !== null ? 0 : skew} on={sound && !silent} onActive={setOvl}  />
         <CamBubble b={(ui as any).bubble} show={(!mon || out || pv) && !dark} />
         {/* BANNER */}
 

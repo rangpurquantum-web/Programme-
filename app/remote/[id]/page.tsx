@@ -28,7 +28,10 @@ function Ic({ d, s = 28 }: { d: string; s?: number }) {
   );
 }
 
+const durCache = new Map<string, number>();
+const asked = new Set<string>();
 function probe(url: string, kind: 'audio' | 'video'): Promise<number> {
+  if (durCache.has(url)) return Promise.resolve(durCache.get(url)!);
   return new Promise((resolve) => {
     const el: HTMLMediaElement = kind === 'audio' ? new Audio() : document.createElement('video');
     let done = false;
@@ -36,6 +39,7 @@ function probe(url: string, kind: 'audio' | 'video'): Promise<number> {
     const end = (n: number) => {
       if (done) return;
       done = true;
+      if (n) durCache.set(url, n);
       clearTimeout(tm);
       el.removeAttribute('src');
       el.load();
@@ -311,6 +315,8 @@ export default function Remote({ params }: { params: { id: string } }) {
     .filter(({ x }) => x.look !== 'act' && (sec === '' ? true : sec === '_' ? !secs.some((s) => s.id === x.sec) : x.sec === sec));
   const audioList: any[] = ui.audioList || [];
   const videoList: any[] = ui.videoList || [];
+  // read each video's length ahead of time so a tap starts it without waiting
+  videoList.forEach((x) => { if (typeof window !== 'undefined' && !asked.has(x.url)) { asked.add(x.url); probe(x.url, 'video'); } });
   const hasUnsec = tags.some((x) => x.look !== 'act' && !secs.some((s) => s.id === x.sec));
 
   return (

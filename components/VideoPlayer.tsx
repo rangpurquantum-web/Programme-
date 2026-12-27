@@ -4,13 +4,16 @@ import { canBoost, setVolume } from '@/lib/boost';
 
 export type V = { url: string; name?: string; dur?: number; playing: boolean; off: number; at: number; vol: number; n: number; loop?: boolean };
 
-export default function VideoPlayer({ v, skew, on, onActive, fsBtn }: { v?: V | null; skew: number; on: boolean; onActive?: (b: boolean) => void; fsBtn?: boolean }) {
-  const el = useRef<HTMLVideoElement>(null);
+export default function VideoPlayer({ v, skew, on, onActive, fsBtn, list }: { list?: string[]; v?: V | null; skew: number; on: boolean; onActive?: (b: boolean) => void; fsBtn?: boolean }) {
+  const vids = useRef(new Map<string, HTMLVideoElement>());
+  // Windows software: every listed video is loaded in advance, so it starts the moment it is chosen
+  const urls = Array.from(new Set([...(process.env.NEXT_PUBLIC_LOCAL_MODE === '1' ? list || [] : []), ...(v?.url ? [v.url] : [])])).filter(Boolean);
   const box = useRef<HTMLDivElement>(null);
   const [show, setShow] = useState(false);
   const muteOnly = useRef(false); // browser refused to start with sound
   const seen = useRef('');        // video already on screen
   const seekAt = useRef(0);
+  const started = useRef('');
 
   function goFs() {
     const d: any = document;
@@ -21,7 +24,8 @@ export default function VideoPlayer({ v, skew, on, onActive, fsBtn }: { v?: V | 
   }
 
   useEffect(() => {
-    const e = el.current;
+    const e = v?.url ? vids.current.get(v.url) : undefined;
+    vids.current.forEach((o) => { if (o !== e && !o.paused) o.pause(); });
     const set = (b: boolean) => {
       setShow(b);
       onActive?.(b);
@@ -32,6 +36,13 @@ export default function VideoPlayer({ v, skew, on, onActive, fsBtn }: { v?: V | 
     }
     const id = v.url + v.n;
     let retry = 0;
+    // a newly chosen video jumps to its position at once
+    if (started.current !== id && e.readyState >= 1) {
+      started.current = id;
+      seekAt.current = 0;
+      const t = v.playing ? v.off + (Date.now() + skew - v.at) / 1000 : v.off;
+      if (Math.abs(e.currentTime - t) > 0.5) e.currentTime = Math.max(0, t);
+    }
     const seek = (t: number) => {
       // seeking again while it is still loading restarts the download, so wait
       if (e.seeking || Date.now() - seekAt.current < 4000) return;
@@ -76,20 +87,22 @@ export default function VideoPlayer({ v, skew, on, onActive, fsBtn }: { v?: V | 
 
   useEffect(() => () => onActive?.(false), []);
 
-  if (!v || !v.url) return null;
+  if (!urls.length) return null;
   return (
-    <div ref={box} style={{ position: 'absolute', inset: 0, zIndex: 3, background: (v as any).clear ? 'transparent' : '#000', display: show ? 'block' : 'none', pointerEvents: 'none' }}>
-      <video
-        ref={el}
-        key={v.url + v.n}
-        crossOrigin={canBoost(v.url) ? 'anonymous' : undefined}
-        src={v.url}
-        preload="auto"
-        playsInline
-        muted
-        onContextMenu={(e) => e.preventDefault()}
-        style={{ width: '100%', height: '100%', objectFit: 'contain', border: 0 }}
-      />
+    <div ref={box} style={{ position: 'absolute', inset: 0, zIndex: 3, background: (v as any)?.clear ? 'transparent' : '#000', display: show ? 'block' : 'none', pointerEvents: 'none' }}>
+      {urls.map((u) => (
+        <video
+          key={u}
+          ref={(node) => { if (node) vids.current.set(u, node); else vids.current.delete(u); }}
+          crossOrigin={canBoost(u) ? 'anonymous' : undefined}
+          src={u}
+          preload="auto"
+          playsInline
+          muted
+          onContextMenu={(ev) => ev.preventDefault()}
+          style={{ width: '100%', height: '100%', objectFit: 'contain', border: 0, display: u === v?.url ? 'block' : 'none' }}
+        />
+      ))}
       {fsBtn && (
         <button
           onClick={goFs}
