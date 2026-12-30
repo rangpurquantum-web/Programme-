@@ -111,7 +111,9 @@ export function pickTag(c: any, leaving: boolean) {
       <>
         {list.map((q, i) => (
           <div key={i} style={{ position: 'absolute', inset: 0, transformOrigin: '0 0', transform: `translate(${((i % cols) * 100) / cols}%, ${(Math.floor(i / cols) / cols + Math.max(0, 1 - rows / cols) / 2) * 100}%) scale(${1 / cols})` }}>
-            <QuizTag c={{ ...q, reveal: c.reveal }} fam={famOf(q)} />
+            <div style={{ position: 'absolute', inset: 0, scale: String(c.zoom || 1) }}>
+              <QuizTag c={{ ...q, reveal: c.reveal }} fam={famOf(q)} />
+            </div>
           </div>
         ))}
       </>

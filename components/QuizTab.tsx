@@ -66,7 +66,7 @@ export default function QuizTab({ ui, patch, before }: { ui: any; patch: (b: any
       return;
     }
     before();
-    patch({ ui: { lower: { roundId: r.id, name: r.name, look: 'quizset', items: mine, on: true, n: Date.now() } } });
+    patch({ ui: { lower: { roundId: r.id, name: r.name, look: 'quizset', items: mine, zoom: (r as any).zoom || 1, on: true, n: Date.now() } } });
   };
 
   const small = { border: 0, background: 'none', color: '#8b95b8', fontSize: 16, padding: '6px 8px', cursor: 'pointer' } as const;
@@ -78,7 +78,15 @@ export default function QuizTab({ ui, patch, before }: { ui: any; patch: (b: any
         const count = list.filter((x) => x.round === r.id).length;
         const on = lower?.on && lower.roundId === r.id;
         return (
-          <div key={r.id} style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+          <div key={r.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+            <label style={{ order: 9, width: '100%', display: 'flex', gap: 8, fontSize: 12 }}>
+              সাইজ
+              <input type="range" min={0.5} max={1.8} step={0.05} style={{ flex: 1 }} defaultValue={(r as any).zoom || 1}
+                onChange={(e) => {
+                  const zoom = Number(e.target.value);
+                  patch({ ui: { quizRounds: rounds.map((x) => (x.id === r.id ? { ...x, zoom } : x)), ...(on ? { lower: { ...lower, zoom } } : {}) } });
+                }} />
+            </label>
             <input defaultValue={r.name} onBlur={(e) => patch({ ui: { quizRounds: rounds.map((x) => (x.id === r.id ? { ...x, name: e.target.value || x.name } : x)) } })} style={{ width: 110, minWidth: 0 }} />
             <button className={`b ${on ? 'on' : ''}`} style={{ flex: 1 }} disabled={!count} onClick={() => playRound(r)}>
               {!count ? 'প্রশ্ন দিন' : !on ? `▶ ${count}টা প্রশ্ন দেখান` : !lower.reveal ? '✔ সব উত্তর' : '⏹ বন্ধ'}
