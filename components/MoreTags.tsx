@@ -86,7 +86,7 @@ function RingsTag({ c }: { c: any }) {
 
 export function pickTag(c: any, leaving: boolean) {
   const look = c.look;
-  if (look !== 'event' && look !== 'words' && look !== 'topic' && look !== 'rings' && look !== 'timer' && look !== 'quiz') return null;
+  if (look !== 'event' && look !== 'words' && look !== 'topic' && look !== 'rings' && look !== 'timer' && look !== 'quiz' && look !== 'quizset') return null;
   const fam = famOf(c);
   let el: any = null;
 
@@ -102,6 +102,20 @@ export function pickTag(c: any, leaving: boolean) {
     el = <EventTag title={c.name} lines={lines} secs={secs} c2={c.c2} size={c.size} fam={fam} />;
   } else if (look === 'words') {
     el = <WordsTag heading={c.name} details={c.details || ''} c1={c.c1} c2={c.c2} size={c.size} fam={fam} />;
+  } else if (look === 'quizset') {
+    // same question design as always, several at once, each scaled down
+    const list: any[] = c.items || [];
+    const cols = list.length < 2 ? 1 : list.length <= 4 ? 2 : 3;
+    const rows = Math.ceil(list.length / cols);
+    el = (
+      <>
+        {list.map((q, i) => (
+          <div key={i} style={{ position: 'absolute', inset: 0, transformOrigin: '0 0', transform: `translate(${((i % cols) * 100) / cols}%, ${(Math.floor(i / cols) / cols + Math.max(0, 1 - rows / cols) / 2) * 100}%) scale(${1 / cols})` }}>
+            <QuizTag c={{ ...q, reveal: c.reveal }} fam={famOf(q)} />
+          </div>
+        ))}
+      </>
+    );
   } else if (look === 'quiz') {
     el = <QuizTag c={c} fam={fam} />;
   } else if (look === 'timer') {

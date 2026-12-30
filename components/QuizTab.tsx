@@ -1,7 +1,6 @@
 'use client';
 import { useState } from 'react';
 import TagEditModal from '@/components/TagEditModal';
-import { quizSheet } from '@/lib/usePlaySection';
 
 const KIND: Record<string, string> = { choice: 'চয়েস', tf: 'সত্য/মিথ্যা', text: 'লিখিত' };
 
@@ -62,12 +61,12 @@ export default function QuizTab({ ui, patch, before }: { ui: any; patch: (b: any
     const mine = list.filter((x) => x.round === r.id);
     if (!mine.length) return;
     if (lower?.on && lower.roundId === r.id) {
-      if (!lower.reveal) patch({ ui: { lower: { ...lower, reveal: true, code: quizSheet(r.name, mine, true) } } });
+      if (!lower.reveal) patch({ ui: { lower: { ...lower, reveal: true } } });
       else hide();
       return;
     }
     before();
-    patch({ ui: { lower: { roundId: r.id, name: r.name, look: 'code', code: quizSheet(r.name, mine, false), on: true, n: Date.now() } } });
+    patch({ ui: { lower: { roundId: r.id, name: r.name, look: 'quizset', items: mine, on: true, n: Date.now() } } });
   };
 
   const small = { border: 0, background: 'none', color: '#8b95b8', fontSize: 16, padding: '6px 8px', cursor: 'pointer' } as const;
