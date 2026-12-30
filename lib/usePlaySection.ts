@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 const esc = (s: any) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 // all questions of a section on one screen; with show=true every answer is marked together
-function quizSheet(title: string, list: any[], show: boolean) {
+export function quizSheet(title: string, list: any[], show: boolean) {
   const n = list.length, cols = n > 3 ? 2 : 1, rows = Math.ceil(n / cols);
   const fs = Math.max(1.1, Math.min(2.4, 8.4 / rows / (cols === 1 ? 1.2 : 1))).toFixed(2);
   const cards = list.map((q, i) => {

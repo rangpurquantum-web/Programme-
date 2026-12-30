@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import TagEditModal from '@/components/TagEditModal';
+import { quizSheet } from '@/lib/usePlaySection';
 
 const KIND: Record<string, string> = { choice: 'চয়েস', tf: 'সত্য/মিথ্যা', text: 'লিখিত' };
 
@@ -54,10 +55,41 @@ export default function QuizTab({ ui, patch, before }: { ui: any; patch: (b: any
     ? `▶ পরের প্রশ্ন (${cur + 2})`
     : '⏹ শেষ, বন্ধ করুন';
 
+  // rounds: all questions of a round appear together, then all answers together
+  const rounds: { id: string; name: string }[] = ui?.quizRounds || [];
+  const addRound = () => patch({ ui: { quizRounds: [...rounds, { id: 'r' + Date.now(), name: `রাউন্ড ${(rounds.length + 1).toLocaleString('bn-BD')}` }] } });
+  const playRound = (r: { id: string; name: string }) => {
+    const mine = list.filter((x) => x.round === r.id);
+    if (!mine.length) return;
+    if (lower?.on && lower.roundId === r.id) {
+      if (!lower.reveal) patch({ ui: { lower: { ...lower, reveal: true, code: quizSheet(r.name, mine, true) } } });
+      else hide();
+      return;
+    }
+    before();
+    patch({ ui: { lower: { roundId: r.id, name: r.name, look: 'code', code: quizSheet(r.name, mine, false), on: true, n: Date.now() } } });
+  };
+
   const small = { border: 0, background: 'none', color: '#8b95b8', fontSize: 16, padding: '6px 8px', cursor: 'pointer' } as const;
 
   return (
     <>
+      <div className="sec">কুইজ রাউন্ড</div>
+      {rounds.map((r) => {
+        const count = list.filter((x) => x.round === r.id).length;
+        const on = lower?.on && lower.roundId === r.id;
+        return (
+          <div key={r.id} style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+            <input defaultValue={r.name} onBlur={(e) => patch({ ui: { quizRounds: rounds.map((x) => (x.id === r.id ? { ...x, name: e.target.value || x.name } : x)) } })} style={{ width: 110, minWidth: 0 }} />
+            <button className={`b ${on ? 'on' : ''}`} style={{ flex: 1 }} disabled={!count} onClick={() => playRound(r)}>
+              {!count ? 'প্রশ্ন দিন' : !on ? `▶ ${count}টা প্রশ্ন দেখান` : !lower.reveal ? '✔ সব উত্তর' : '⏹ বন্ধ'}
+            </button>
+            <button style={small} onClick={() => patch({ ui: { quizRounds: rounds.filter((x) => x.id !== r.id) } })}>✕</button>
+          </div>
+        );
+      })}
+      <button className="b s" style={{ width: '100%', marginBottom: 12 }} onClick={addRound}>+ নতুন রাউন্ড</button>
+
       <div className="sec">Quiz ({list.length})</div>
       <button className={`b ${cur >= 0 ? 'on' : ''}`} style={{ width: '100%', minHeight: 64, fontSize: 18, marginBottom: 8 }} disabled={!list.length} onClick={step}>
         {label}
@@ -74,6 +106,10 @@ export default function QuizTab({ ui, patch, before }: { ui: any; patch: (b: any
             <span style={{ opacity: 0.6, fontSize: 12, marginLeft: 8 }}>{KIND[q.qtype || 'choice']}</span>
             {cur === i ? <span style={{ marginLeft: 8, color: '#f5c04a' }}>{reveal ? '✓ উত্তর' : '● প্রশ্ন'}</span> : null}
           </button>
+          <select value={rounds.some((r) => r.id === q.round) ? q.round : ''} onChange={(e) => save(list.map((x, k) => (k === i ? { ...x, round: e.target.value } : x)))} style={{ maxWidth: 90 }}>
+            <option value="">রাউন্ড নেই</option>
+            {rounds.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+          </select>
           <button style={small} onClick={() => move(i, -1)}>▲</button>
           <button style={small} onClick={() => move(i, 1)}>▼</button>
           <button style={small} onClick={() => setEdit(i)}>✏️</button>
@@ -88,7 +124,7 @@ export default function QuizTab({ ui, patch, before }: { ui: any; patch: (b: any
           init={edit >= 0 ? list[edit] : null}
           lock="quiz"
           onSave={(cfg: any) => {
-            const item = { ...cfg, look: 'quiz', cid: cfg.cid || Date.now() + Math.floor(Math.random() * 1000) };
+            const item = { ...(edit >= 0 ? list[edit] : {}), ...cfg, look: 'quiz', cid: cfg.cid || Date.now() + Math.floor(Math.random() * 1000) };
             save(edit >= 0 ? list.map((q, k) => (k === edit ? item : q)) : [...list, item]);
             setEdit(null);
           }}
