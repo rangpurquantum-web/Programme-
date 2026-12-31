@@ -10,6 +10,7 @@ export default function QuizTab({ ui, patch, before }: { ui: any; patch: (b: any
   const list: any[] = ui?.quizList || [];
   const lower = ui?.lower;
   const [edit, setEdit] = useState<number | null>(null); // null = closed, -1 = new
+  const [editR, setEditR] = useState('');
   const [last, setLast] = useState(-1);
   const save = (next: any[]) => patch({ ui: { quizList: next } });
   const cur = lower?.on && lower.look === 'quiz' && lower.cid ? list.findIndex((q) => q.cid === lower.cid) : -1;
@@ -77,21 +78,26 @@ export default function QuizTab({ ui, patch, before }: { ui: any; patch: (b: any
       {rounds.map((r) => {
         const count = list.filter((x) => x.round === r.id).length;
         const on = lower?.on && lower.roundId === r.id;
+        const open = editR === r.id;
+        const update = (p: any) => patch({ ui: { quizRounds: rounds.map((x) => (x.id === r.id ? { ...x, ...p } : x)), ...(on && p.zoom ? { lower: { ...lower, ...p } } : {}) } });
         return (
-          <div key={r.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
-            <label style={{ order: 9, width: '100%', display: 'flex', gap: 8, fontSize: 12 }}>
-              সাইজ
-              <input type="range" min={0.5} max={1.8} step={0.05} style={{ flex: 1 }} defaultValue={(r as any).zoom || 1}
-                onChange={(e) => {
-                  const zoom = Number(e.target.value);
-                  patch({ ui: { quizRounds: rounds.map((x) => (x.id === r.id ? { ...x, zoom } : x)), ...(on ? { lower: { ...lower, zoom } } : {}) } });
-                }} />
-            </label>
-            <input defaultValue={r.name} onBlur={(e) => patch({ ui: { quizRounds: rounds.map((x) => (x.id === r.id ? { ...x, name: e.target.value || x.name } : x)) } })} style={{ width: 110, minWidth: 0 }} />
-            <button className={`b ${on ? 'on' : ''}`} style={{ flex: 1 }} disabled={!count} onClick={() => playRound(r)}>
-              {!count ? 'প্রশ্ন দিন' : !on ? `▶ ${count}টা প্রশ্ন দেখান` : !lower.reveal ? '✔ সব উত্তর' : '⏹ বন্ধ'}
-            </button>
-            <button style={small} onClick={() => patch({ ui: { quizRounds: rounds.filter((x) => x.id !== r.id) } })}>✕</button>
+          <div key={r.id} style={{ marginBottom: 8 }}>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button className={`b ${on ? 'on' : ''}`} style={{ flex: 1, minWidth: 0 }} disabled={!count} onClick={() => playRound(r)}>
+                {r.name} ({count.toLocaleString('bn-BD')}) {!on ? '▶' : !lower.reveal ? '· সব উত্তর ✔' : '· বন্ধ ⏹'}
+              </button>
+              <button style={small} onClick={() => setEditR(open ? '' : r.id)}>{open ? '✓' : '✎'}</button>
+            </div>
+            {open && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+                <input autoFocus defaultValue={r.name} onBlur={(e) => e.target.value.trim() && e.target.value !== r.name && update({ name: e.target.value.trim() })} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} style={{ flex: 1, minWidth: 0 }} />
+                <button style={small} onClick={() => { patch({ ui: { quizRounds: rounds.filter((x) => x.id !== r.id) } }); setEditR(''); }}>মুছুন</button>
+                <label style={{ width: '100%', display: 'flex', gap: 8, fontSize: 12 }}>
+                  সাইজ
+                  <input type="range" min={0.5} max={1.8} step={0.05} style={{ flex: 1 }} defaultValue={(r as any).zoom || 1} onChange={(e) => update({ zoom: Number(e.target.value) })} />
+                </label>
+              </div>
+            )}
           </div>
         );
       })}

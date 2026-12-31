@@ -103,20 +103,20 @@ export function pickTag(c: any, leaving: boolean) {
   } else if (look === 'words') {
     el = <WordsTag heading={c.name} details={c.details || ''} c1={c.c1} c2={c.c2} size={c.size} fam={fam} />;
   } else if (look === 'quizset') {
-    // same question design as always, several at once, each scaled down
+    // same question design; cards sit in rows under the heading with no empty bands
     const list: any[] = c.items || [];
-    const cols = list.length < 2 ? 1 : list.length <= 4 ? 2 : 3;
-    const rows = Math.ceil(list.length / cols);
+    const z = Number(c.zoom) || 1;
+    const f = (list.length > 4 ? 2.9 : 3.8) * z;
+    const width = list.length < 2 ? '80%' : list.length <= 4 ? '47%' : '31%';
     el = (
-      <>
+      <div className="pf-qs" style={{ position: 'absolute', left: 0, right: 0, top: '27%', bottom: '1%', zIndex: 20, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignContent: 'flex-start', alignItems: 'stretch', gap: '2vmin 2vw' }}>
+        <style>{`.pf-qs .qz-s{position:static;display:flex;height:100%}.pf-qs .qz-box{width:100%;padding:${f * 0.6}vmin ${f * 0.7}vmin}.pf-qs .qz-q{font-size:${f}vmin!important}.pf-qs .qz-o{font-size:${f * 0.78}vmin!important;margin-top:${f * 0.22}vmin;padding:${f * 0.2}vmin ${f * 0.35}vmin}.pf-qs .qz-a{font-size:${f * 0.9}vmin!important;margin-top:${f * 0.3}vmin;padding:${f * 0.25}vmin}`}</style>
         {list.map((q, i) => (
-          <div key={i} style={{ position: 'absolute', inset: 0, transformOrigin: '0 0', transform: `translate(${((i % cols) * 100) / cols}%, ${(Math.floor(i / cols) / cols + Math.max(0, 1 - rows / cols) / 2) * 100}%) scale(${1 / cols})` }}>
-            <div style={{ position: 'absolute', inset: 0, scale: String(c.zoom || 1) }}>
-              <QuizTag c={{ ...q, reveal: c.reveal }} fam={famOf(q)} />
-            </div>
+          <div key={i} style={{ width }}>
+            <QuizTag c={{ ...q, reveal: c.reveal }} fam={famOf(q)} />
           </div>
         ))}
-      </>
+      </div>
     );
   } else if (look === 'quiz') {
     el = <QuizTag c={c} fam={fam} />;
